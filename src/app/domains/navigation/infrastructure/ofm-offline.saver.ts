@@ -24,6 +24,7 @@ interface Style {
  */
 @Injectable()
 export class OfmOfflineSaver extends OfflineSaver {
+  readonly name = 'openfreemap';
   private readonly map = inject(OpenFreeMap);
 
   async save(points: readonly Coordinate[], job: OfflineSaveJob): Promise<boolean> {

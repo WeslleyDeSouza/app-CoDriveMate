@@ -15,6 +15,7 @@ const A: Coordinate = [8.54, 47.37];
 const B: Coordinate = [8.54, 47.38];
 
 class FakeSaver extends OfflineSaver {
+  readonly name = 'fake';
   job?: OfflineSaveJob;
   finish: (complete: boolean) => void = () => undefined;
   save(_points: readonly Coordinate[], job: OfflineSaveJob): Promise<boolean> {

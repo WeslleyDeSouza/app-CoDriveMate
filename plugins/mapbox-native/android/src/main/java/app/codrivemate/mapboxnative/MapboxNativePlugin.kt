@@ -31,6 +31,9 @@ import com.mapbox.maps.plugin.animation.easeTo
 import com.mapbox.maps.plugin.compass.compass
 import com.mapbox.maps.plugin.scalebar.scalebar
 
+/** Share of the offline progress that the style packs take, the tiles get the rest. */
+private const val STYLE_SHARE = 0.1
+
 /**
  * Mapbox maps behind the web view, told apart by `mapId`. Logo and attribution stay visible, as
  * Mapbox requires. NOT compiled or run yet (needs JDK 21).
@@ -192,13 +195,18 @@ class MapboxNativePlugin : Plugin() {
                 .acceptExpired(false)
                 .build()
             val store = MapboxOptions.mapsOptions.tileStore ?: TileStore.create()
-            loadStyles(manager, styles) { error ->
+            // The style packs are the first tenth of the progress, the tiles the rest;
+            // without it nothing moves while the styles load.
+            val report = { share: Double ->
+                notifyListeners("offlineProgress", JSObject().put("share", share.coerceIn(0.0, 1.0)))
+            }
+            loadStyles(manager, styles, styles.size, report) { error ->
                 if (error != null) {
                     call.reject(error)
                 } else {
                     store.loadTileRegion(id, region, { progress ->
                         val share = progress.completedResourceCount.toDouble() / maxOf(1L, progress.requiredResourceCount)
-                        notifyListeners("offlineProgress", JSObject().put("share", share))
+                        report(STYLE_SHARE + (1 - STYLE_SHARE) * share)
                     }) { result ->
                         val failure = result.error
                         if (failure == null) call.resolve() else call.reject(failure.message)
@@ -208,15 +216,25 @@ class MapboxNativePlugin : Plugin() {
         }
     }
 
-    private fun loadStyles(manager: OfflineManager, styles: List<String>, done: (String?) -> Unit) {
+    private fun loadStyles(
+        manager: OfflineManager,
+        styles: List<String>,
+        total: Int,
+        report: (Double) -> Unit,
+        done: (String?) -> Unit,
+    ) {
         val style = styles.firstOrNull() ?: return done(null)
+        val index = (total - styles.size).toDouble()
         val options = StylePackLoadOptions.Builder()
             .glyphsRasterizationMode(GlyphsRasterizationMode.IDEOGRAPHS_RASTERIZED_LOCALLY)
             .acceptExpired(false)
             .build()
-        manager.loadStylePack(style, options, { }) { result ->
+        manager.loadStylePack(style, options, { progress ->
+            val part = progress.completedResourceCount.toDouble() / maxOf(1L, progress.requiredResourceCount)
+            report(STYLE_SHARE * (index + part) / maxOf(1, total))
+        }) { result ->
             val failure = result.error
-            if (failure != null) done(failure.message) else loadStyles(manager, styles.drop(1), done)
+            if (failure != null) done(failure.message) else loadStyles(manager, styles.drop(1), total, report, done)
         }
     }
 

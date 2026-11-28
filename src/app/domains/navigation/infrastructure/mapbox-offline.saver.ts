@@ -11,6 +11,7 @@ import { OfflineSaveJob, OfflineSaver } from '../domain/offline';
  */
 @Injectable()
 export class MapboxOfflineSaver extends OfflineSaver {
+  readonly name = 'mapbox';
   private readonly settings = inject(SettingsStore).settings;
   private readonly navigation = inject(NavigationStore);
 

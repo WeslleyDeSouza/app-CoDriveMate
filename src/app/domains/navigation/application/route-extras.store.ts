@@ -11,6 +11,7 @@ import {
 import { SpeechOutput } from '@core/device';
 import { TranslateService } from '@core/i18n';
 import { UnitsStore } from '@core/units';
+import { untilStalled } from '@shared/kernel/stall';
 import { formatDistanceIn } from '@shared/kernel/units';
 import { SettingsStore } from '@domains/settings';
 import { OfflineSaver } from '../domain/offline';
@@ -20,7 +21,10 @@ import { Route } from '../domain/route';
 import { WeatherPoint, WeatherSource, weatherAt, weatherPlaces } from '../domain/weather';
 import { NavigationStore } from './navigation.store';
 
-export const OFFLINE_SAVERS = new InjectionToken<OfflineSaver[]>('OFFLINE_SAVERS');
+/** No progress for this long and a saver counts as failed, so saving ends. */
+const STALL_MS = 120_000;
+
+export const OFFLINE_SAVERS =new InjectionToken<OfflineSaver[]>('OFFLINE_SAVERS');
 
 export type OfflineState =
   | { readonly kind: 'idle' }
@@ -111,17 +115,24 @@ export class RouteExtrasStore {
     this._offline.set({ kind: 'saving', share: 0 });
     const results = await Promise.all(
       savers.map((saver, i) =>
-        saver
-          .save(route.line.points, {
-            cancelled,
-            progress: (share) => {
-              shares[i] = share;
-              if (cancelled()) return;
-              const average = shares.reduce((sum, s) => sum + s, 0) / shares.length;
-              // Whole percents only, so the view is not redrawn for every tile.
-              this._offline.set({ kind: 'saving', share: Math.floor(average * 100) / 100 });
-            },
-          })
+        untilStalled(
+          (alive) =>
+            saver.save(route.line.points, {
+              cancelled,
+              progress: (share) => {
+                alive();
+                shares[i] = share;
+                if (cancelled()) return;
+                const average = shares.reduce((sum, s) => sum + s, 0) / shares.length;
+                // Whole percents only, so the view is not redrawn for every tile.
+                this._offline.set({ kind: 'saving', share: Math.floor(average * 100) / 100 });
+              },
+            }),
+          // A saver that reports nothing for so long hangs; saving ends as incomplete.
+          STALL_MS,
+          false,
+          () => console.warn('Saving for offline use stalled:', saver.name),
+        )
           .then((complete) => {
             shares[i] = 1;
             return complete;

@@ -9,6 +9,7 @@ const PAUSE_MS = 1500;
 /** Limits and hazards along a route. They are extra, so a failure does not count. */
 @Injectable()
 export class RoadOfflineSaver extends OfflineSaver {
+  readonly name = 'road';
   private readonly source = inject(RoadSource);
 
   async save(points: readonly LonLat[], job: OfflineSaveJob): Promise<boolean> {

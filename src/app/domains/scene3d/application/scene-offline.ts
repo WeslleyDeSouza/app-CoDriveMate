@@ -28,6 +28,7 @@ const PARALLEL = 4;
 /** Saves what the 3D view needs along a route. */
 @Injectable()
 export class SceneOfflineSaver extends OfflineSaver {
+  readonly name = 'scene3d';
   private readonly environment = inject(EnvironmentSource);
   private readonly aerial = inject(AerialSource);
   private readonly terrain = inject(TerrainSource);

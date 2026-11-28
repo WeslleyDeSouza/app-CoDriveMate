@@ -8,6 +8,9 @@ export interface OfflineSaveJob {
 
 /** Port: keeps something on the device for a route. Several may be registered. */
 export abstract class OfflineSaver {
+  /** Short name for the log, kept in a production build. */
+  abstract readonly name: string;
+
   /** False if not everything could be saved. */
   abstract save(points: readonly Coordinate[], job: OfflineSaveJob): Promise<boolean>;
 
