@@ -5,6 +5,7 @@ import { provideBluetooth } from '@core/bluetooth';
 import { provideDevice } from '@core/device';
 import { provideHttp } from '@core/http';
 import { provideI18n } from '@core/i18n';
+import { provideErrorLog } from '@core/logging';
 import { provideCopilot } from '@domains/copilot';
 import { provideFuel } from '@domains/fuel';
 import { provideLighting } from '@domains/lighting';
@@ -41,6 +42,8 @@ const LOCALE_SECTIONS = [
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // First, so that errors while starting are kept too.
+    provideErrorLog(),
     // Hash URLs work the same in the browser, as a file and inside the native shells.
     provideRouter(routes, withHashLocation()),
     provideHttpClient(withInterceptorsFromDi()),

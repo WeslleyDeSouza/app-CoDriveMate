@@ -22,6 +22,7 @@ Stand: 24.11.2026. Nichts davon ist im echten Auto oder am echten Adapter getest
 | Wartung | gebaut: Intervalle, eigene Einträge, MFK, Vignette, Hinweis beim Start, Punkt im Dock; Kilometerstand zählt bei OBD mit, im Auto ungetestet |
 | Gerätetest | gebaut: prüft Gerät, Sensoren, Plugins, Dienste und Keys; Bericht ohne Keys und Standort teilbar |
 | Daten auslesen | gebaut (Einstellungen): OBD, ESP32 (letzte 120 Bluetooth-Pakete je Modul) und 3D-Zustand als JSON zum Kopieren; die letzte Auslesung je Modul bleibt mit Datum gespeichert (kein Verlauf, `kv` `selftest/readings`, in der Datensicherung); nur lesend (`domain/obd-report.ts`), ohne Fahrgestellnummer; OBD-Bericht am 28.11.2026 im Auto gelaufen, ESP32 und 3D am Gerät ungetestet |
+| Fehlerprotokoll | gebaut (Daten auslesen): Fehler und Warnungen der letzten 7 Tage (höchstens 500) als JSON zum Kopieren oder Teilen; ältere werden automatisch gelöscht; ohne Keys und Positionen; nur auf dem Gerät, nicht in der Datensicherung (`core/logging`, `kv` `meta/error-log`); am Gerät ungetestet |
 | Standort schätzen | gebaut: fährt zwischen zwei Standortmeldungen mit der OBD-Geschwindigkeit weiter, setzt das Auto auf Route oder Strasse (gespeicherte OSM-Kacheln) und richtet es aus; für iPads ohne GPS; im Auto ungetestet |
 | Dock | Leiste unten oder schwebender Knopf, auf grossen Bildschirmen einstellbar (Anzeige), auf kleinen immer der Knopf |
 | Hintergrund | gebaut: Standort läuft bei OBD oder aktiver Route weiter, abschaltbar; am Gerät ungetestet |

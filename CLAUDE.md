@@ -70,6 +70,7 @@ src/app/
     storage/     IndexedDB: key-value, collections, cache, legacy migration, backup
     i18n/        translation setup
     map/         OpenFreeMap with its store on the device (map, 3D, offline routes)
+    logging/     error log of the last 7 days on the device, redacted, never sent
   shared/      reusable, domain-free code
     kernel/      pure helpers (e.g. ProviderChain for fallbacks)
     ui/          our own UI components
