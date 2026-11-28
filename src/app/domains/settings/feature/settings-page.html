@@ -88,6 +88,20 @@
           (change)="patch({ vehicle: { tankL: num($event, null) } })"
         />
       </label>
+      <label class="f">
+        {{ 'settings.speedo' | translate }}
+        <input
+          data-section-test="settings-speedo"
+          type="number"
+          inputmode="decimal"
+          step="1"
+          [min]="speedoMin"
+          [max]="speedoMax"
+          [value]="draft().vehicle.speedoPct"
+          (change)="patch({ vehicle: { speedoPct: speedoPct($event) } })"
+        />
+      </label>
+      <p class="hint">{{ 'settings.speedo_note' | translate }}</p>
     </div>
   </details>
 

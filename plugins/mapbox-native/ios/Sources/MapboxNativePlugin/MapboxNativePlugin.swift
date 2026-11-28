@@ -172,13 +172,17 @@ public class MapboxNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 metadata: nil, acceptExpired: false) else {
             return call.reject("Invalid offline options")
         }
-        loadStyles(uris[...], manager, packOptions) { [weak self] error in
+        // The style packs are the first tenth of the progress, the tiles the rest;
+        // without it nothing moves while the styles load.
+        let report: (Double) -> Void = { [weak self] share in
+            self?.notifyListeners("offlineProgress", data: ["share": min(1, max(0, share))])
+        }
+        loadStyles(uris[...], manager, packOptions, total: uris.count, report: report) { [weak self] error in
             if let error { return call.reject(error.localizedDescription) }
             self?.offlineTask = TileStore.default.loadTileRegion(forId: id, loadOptions: regionOptions) { progress in
                 let required = max(1, progress.requiredResourceCount)
-                self?.notifyListeners("offlineProgress", data: [
-                    "share": Double(progress.completedResourceCount) / Double(required)
-                ])
+                report(Self.styleShare + (1 - Self.styleShare)
+                    * Double(progress.completedResourceCount) / Double(required))
             } completion: { result in
                 _ = manager // alive until the region is loaded
                 switch result {
@@ -189,12 +193,19 @@ public class MapboxNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    private static let styleShare = 0.1
+
     private func loadStyles(_ uris: ArraySlice<StyleURI>, _ manager: OfflineManager,
-                            _ options: StylePackLoadOptions, done: @escaping (Error?) -> Void) {
+                            _ options: StylePackLoadOptions, total: Int,
+                            report: @escaping (Double) -> Void, done: @escaping (Error?) -> Void) {
         guard let uri = uris.first else { return done(nil) }
-        offlineTask = manager.loadStylePack(for: uri, loadOptions: options) { _ in } completion: { [weak self] result in
+        let index = Double(total - uris.count)
+        offlineTask = manager.loadStylePack(for: uri, loadOptions: options) { progress in
+            let part = Double(progress.completedResourceCount) / Double(max(1, progress.requiredResourceCount))
+            report(Self.styleShare * (index + part) / Double(max(1, total)))
+        } completion: { [weak self] result in
             if case .failure(let error) = result { return done(error) }
-            self?.loadStyles(uris.dropFirst(), manager, options, done: done)
+            self?.loadStyles(uris.dropFirst(), manager, options, total: total, report: report, done: done)
         }
     }
 

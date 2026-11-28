@@ -22,6 +22,8 @@
     "displacement": "Hubraum (Liter)",
     "fuel_price": "Treibstoffpreis (pro Liter)",
     "tank": "Tankgrösse (Liter)",
+    "speedo": "Tacho-Abgleich (%)",
+    "speedo_note": "Der Tacho im Auto zeigt meist etwas mehr als die echte Geschwindigkeit. Mit diesem Wert zeigt die App die Geschwindigkeit wie der Tacho an (z. B. 7 bei 45 statt 42 km/h). 0 = echter OBD-Wert. Tempolimit-Warnung, Logbuch und Verbrauch rechnen immer mit dem echten Wert.",
     "language": "Sprache",
     "theme": "Design",
     "theme_auto": "Automatisch",

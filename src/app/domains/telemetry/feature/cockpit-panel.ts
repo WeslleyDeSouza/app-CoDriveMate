@@ -51,7 +51,7 @@ export class CockpitPanel {
 
   protected readonly mode = this.store.mode;
   protected readonly speed = computed(() => {
-    const { value, unit } = speedIn(this.values().speed, this.units());
+    const { value, unit } = speedIn(this.store.shownSpeed(), this.units());
     return { value: Math.round(value), unit: unit.toUpperCase() };
   });
   protected readonly values = this.store.snapshot;
@@ -89,10 +89,11 @@ export class CockpitPanel {
     speeding(this.values().speed, this.extras().limitKmh),
   );
 
-  /** Shown speed above the shown limit, null if not too fast. */
+  /** Real speed above the shown limit, null if not too fast; the speedometer correction is left out. */
   protected readonly over = computed(() => {
     const limit = this.limit();
-    return limit !== null && this.speeding() ? this.speed().value - limit : null;
+    if (limit === null || !this.speeding()) return null;
+    return Math.round(speedIn(this.values().speed, this.units()).value) - limit;
   });
 
   private distance(km: number | null, digits: number): { text: string; unit: string } {

@@ -22,6 +22,8 @@
     "displacement": "Displacement (litres)",
     "fuel_price": "Fuel price (per litre)",
     "tank": "Tank size (litres)",
+    "speedo": "Speedometer match (%)",
+    "speedo_note": "The car's speedometer usually reads a little above the real speed. With this value the app shows the speed like the speedometer (e.g. 7 for 45 instead of 42 km/h). 0 = real OBD value. The speed-limit warning, logbook and consumption always use the real value.",
     "language": "Language",
     "theme": "Theme",
     "theme_auto": "Automatic",

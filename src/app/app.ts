@@ -33,9 +33,9 @@ export class App {
 
     // The vehicle entered in the settings drives all vehicle-dependent rules.
     effect(() => {
-      const { name, fuelType, displacementL, tankL } = settings().vehicle;
+      const { name, fuelType, displacementL, tankL, speedoPct } = settings().vehicle;
       const current = untracked(telemetry.profile);
-      telemetry.setProfile({ ...current, name, fuelType, displacementL, tankL });
+      telemetry.setProfile({ ...current, name, fuelType, displacementL, tankL, speedoPct });
     });
   }
 }

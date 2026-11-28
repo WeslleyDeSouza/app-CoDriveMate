@@ -19,6 +19,8 @@ export interface AppSettings {
     tankL: number | null;
     /** body colour of the 3D model, hex */
     color: string;
+    /** how many percent the car's speedometer reads above the OBD speed; display only */
+    speedoPct: number;
   };
   units: Units;
   /** price per litre in the local currency */
@@ -127,6 +129,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     displacementL: 1.8,
     tankL: 55,
     color: '#101216',
+    speedoPct: 0,
   },
   units: METRIC,
   fuelPrice: 1.85,

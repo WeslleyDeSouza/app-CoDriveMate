@@ -82,6 +82,7 @@ describe('settingsFromLegacy', () => {
       displacementL: 2,
       tankL: 60,
       color: DEFAULT_SETTINGS.vehicle.color,
+      speedoPct: 0,
     });
     expect(settings.map.routingProvider).toBe('mapbox');
     expect(settings.map.sceneWorld).toBe('plain');

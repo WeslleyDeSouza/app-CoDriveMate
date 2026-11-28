@@ -20,7 +20,7 @@ import { ServiceReset } from '@core/http/service-reset';
 import { APP_LANGUAGES, TranslatePipe, TranslateService } from '@core/i18n';
 import { BackupFile, BackupService } from '@core/storage';
 import { EspSettings } from '@domains/media';
-import { ObdSettings } from '@domains/telemetry';
+import { ObdSettings, SPEEDO_PCT_MAX, SPEEDO_PCT_MIN } from '@domains/telemetry';
 import { Units } from '@shared/kernel/units';
 import { RouterLink } from '@angular/router';
 import { SheetPage } from '@shared/ui/sheet-page';
@@ -121,6 +121,21 @@ export class SettingsPage {
     // The bound value may not change, so show the kept one explicitly.
     (event.target as HTMLInputElement).value = fallback === null ? '' : String(fallback);
     return fallback;
+  }
+
+  protected readonly speedoMin = SPEEDO_PCT_MIN;
+  protected readonly speedoMax = SPEEDO_PCT_MAX;
+
+  /** Speedometer correction in percent; empty means none, out of range is clamped. */
+  protected speedoPct(event: Event): number {
+    const raw = this.text(event).replace(',', '.');
+    const value = Number(raw);
+    const pct =
+      raw === '' || !Number.isFinite(value)
+        ? 0
+        : Math.min(SPEEDO_PCT_MAX, Math.max(SPEEDO_PCT_MIN, Math.round(value * 10) / 10));
+    (event.target as HTMLInputElement).value = String(pct);
+    return pct;
   }
 
   /** Options per quantity, in the order shown. */

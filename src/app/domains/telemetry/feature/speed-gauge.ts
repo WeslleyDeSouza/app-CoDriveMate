@@ -75,7 +75,7 @@ export class SpeedGauge {
   private readonly units = inject(UnitsStore).units;
   readonly limitKmh = input<number | null>(null);
 
-  private readonly shown = computed(() => speedIn(this.store.snapshot().speed, this.units()));
+  private readonly shown = computed(() => speedIn(this.store.shownSpeed(), this.units()));
   private readonly max = computed(() => MAX[this.shown().unit] ?? 220);
 
   protected readonly speed = computed(() => Math.round(this.shown().value));

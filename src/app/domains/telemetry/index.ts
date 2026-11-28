@@ -2,7 +2,7 @@
 export { DEMO_ENABLED, TelemetryStore } from './application/telemetry.store';
 export { emptySnapshot } from './domain/telemetry';
 export type { TelemetryKey, TelemetryMode, TelemetrySnapshot } from './domain/telemetry';
-export { XSARA_PICASSO } from './domain/vehicle-profile';
+export { SPEEDO_PCT_MAX, SPEEDO_PCT_MIN, XSARA_PICASSO } from './domain/vehicle-profile';
 export type { FuelType, VehicleProfile } from './domain/vehicle-profile';
 export { ObdSettings } from './feature/obd-settings';
 export type { CockpitExtras } from './feature/cockpit-panel';

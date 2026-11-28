@@ -45,6 +45,12 @@ die Einstellung «Google» wirkt wie «Automatisch».
 Das SDK erlaubt höchstens 750 Tile Packs; eine neue Route ersetzt die letzte.
 LineString als Gebiet nennt die Doku, zeigt aber kein Beispiel dazu.
 
+Alle Teile laufen parallel; der Fortschritt ist ihr Mittel. Der native Mapbox-Teil meldet die
+Style-Pakete als erstes Zehntel, die Kacheln als Rest. Meldet ein Teil 2 Minuten lang keinen
+Fortschritt, gilt er als gescheitert (`shared/kernel/stall.ts`): das Speichern endet mit
+«Unvollständig, nochmals», statt stehen zu bleiben, und die Konsole nennt den Teil. Der Teil
+selbst läuft weiter; sein spätes Ergebnis zählt nicht.
+
 Liegt eine Route ganz in vollständig gespeicherten Gebieten (auch der Rückweg), erscheint der
 Knopf nicht. Verglichen werden Kacheln z14 (`domain/offline-areas.ts`) und der Kachelspeicher;
 eine andere Karte oder andere 3D-Optionen zählen nicht, nach 90 Tagen erscheint er wieder.

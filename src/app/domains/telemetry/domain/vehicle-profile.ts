@@ -17,6 +17,24 @@ export interface VehicleProfile {
   readonly maxRpm: number;
   /** km/h per 1000 rpm in each gear, empty if unknown */
   readonly gearRatios: readonly number[];
+  /**
+   * How many percent the car's own speedometer reads above the OBD speed. Only the
+   * shown speed follows it, so the app matches the dashboard; every calculation
+   * and the speed-limit check keep the real OBD value.
+   */
+  readonly speedoPct: number;
+}
+
+/** Plausible range of the speedometer correction in percent. */
+export const SPEEDO_PCT_MIN = -10;
+export const SPEEDO_PCT_MAX = 15;
+
+/** The speed to show in km/h: the OBD speed adjusted to read like the car's speedometer. */
+export function shownSpeedKmh(speedKmh: number, speedoPct: number): number {
+  const pct = Number.isFinite(speedoPct)
+    ? Math.min(SPEEDO_PCT_MAX, Math.max(SPEEDO_PCT_MIN, speedoPct))
+    : 0;
+  return Math.max(0, speedKmh * (1 + pct / 100));
 }
 
 export const XSARA_PICASSO: VehicleProfile = {
@@ -27,4 +45,5 @@ export const XSARA_PICASSO: VehicleProfile = {
   redlineRpm: 6000,
   maxRpm: 7000,
   gearRatios: [7.5, 13.5, 19.5, 26, 33],
+  speedoPct: 0,
 };

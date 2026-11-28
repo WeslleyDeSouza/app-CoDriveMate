@@ -12,7 +12,7 @@ import {
   isAllowedRequest,
 } from '../domain/telemetry';
 import { ObdReport, collectObd, isReportRequest } from '../domain/obd-report';
-import { VehicleProfile, XSARA_PICASSO } from '../domain/vehicle-profile';
+import { VehicleProfile, XSARA_PICASSO, shownSpeedKmh } from '../domain/vehicle-profile';
 import { AdapterStore } from './adapter.store';
 
 export const OBD_TELEMETRY_SOURCE = new InjectionToken<TelemetrySource>('OBD_TELEMETRY_SOURCE');
@@ -48,6 +48,11 @@ export class TelemetryStore {
   /** The error of the last failed connection attempt. */
   readonly error = this._error.asReadonly();
   readonly profile = this._profile.asReadonly();
+
+  /** Speed in km/h as the car's speedometer would show it; for display only. */
+  readonly shownSpeed = computed(() =>
+    shownSpeedKmh(this._snapshot().speed, this._profile().speedoPct),
+  );
 
   readonly gear = computed(() => {
     const { speed, rpm } = this._snapshot();
