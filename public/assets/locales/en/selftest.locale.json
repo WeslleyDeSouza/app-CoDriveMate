@@ -17,10 +17,11 @@
     },
     "data": {
       "title": "Read data",
-      "note": "Reads everything the OBD adapter and the ESP32 modules deliver and shows it as JSON to copy. It only reads; nothing is changed or sent. Without chassis number, keys and location; ESP32 data may contain the title of the music playing.",
+      "note": "Reads everything the OBD adapter and the ESP32 modules deliver and shows it as JSON to copy. It only reads; nothing is changed or sent. Without chassis number, keys and location; ESP32 data may contain the title of the music playing. The error log holds errors and warnings of the last 7 days, without keys and positions; older entries are deleted automatically.",
       "obd": "OBD data",
       "esp": "ESP32 data",
       "scene": "3D view",
+      "errors": "Error log",
       "reading": "Reading…",
       "stop": "Cancel",
       "copy": "Copy",

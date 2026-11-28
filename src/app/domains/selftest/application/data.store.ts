@@ -1,12 +1,19 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { BleTrace, BleTransport } from '@core/bluetooth';
+import { ErrorLog, LOG_MAX_AGE_MS } from '@core/logging';
 import { LightStore } from '@domains/lighting';
 import { RemoteStore } from '@domains/media';
 import { NavigationStore, PositionStore } from '@domains/navigation';
 import { SceneStore } from '@domains/scene3d';
 import { SettingsStore } from '@domains/settings';
 import { TelemetryStore } from '@domains/telemetry';
-import { DATA_KINDS, DataKind, ReadingRepository, SavedReadings } from '../domain/readings';
+import {
+  DATA_KINDS,
+  DataKind,
+  ReadingRepository,
+  SavedReadings,
+  UNSAVED_KINDS,
+} from '../domain/readings';
 
 export { DATA_KINDS } from '../domain/readings';
 export type { DataKind } from '../domain/readings';
@@ -26,6 +33,7 @@ export class DataStore {
   private readonly navigation = inject(NavigationStore);
   private readonly settings = inject(SettingsStore).settings;
   private readonly repository = inject(ReadingRepository);
+  private readonly errorLog = inject(ErrorLog);
   private readonly _saved = signal<SavedReadings>({});
   private readonly _shown = signal<{ kind: DataKind; at: number } | null>(null);
 
@@ -74,15 +82,22 @@ export class DataStore {
     this._json.set('');
     this._shown.set(null);
     try {
-      const data = await { obd: this.obd, esp: this.esp, scene: this.world }[kind].call(this, run);
+      const data = await {
+        obd: this.obd,
+        esp: this.esp,
+        scene: this.world,
+        errors: this.errors,
+      }[kind].call(this, run);
       const at = Date.now();
       const head = { app: 'CoDriveMate', kind, at: new Date(at).toISOString() };
       const json = JSON.stringify({ ...head, ...data }, null, 2);
       this._json.set(json);
       this._shown.set({ kind, at });
-      this._saved.update((saved) => ({ ...saved, [kind]: { at, json } }));
-      // Kept for later, e.g. to copy it at the computer.
-      void this.repository.save(kind, { at, json }).catch(() => undefined);
+      if (!UNSAVED_KINDS.includes(kind)) {
+        this._saved.update((saved) => ({ ...saved, [kind]: { at, json } }));
+        // Kept for later, e.g. to copy it at the computer.
+        void this.repository.save(kind, { at, json }).catch(() => undefined);
+      }
     } catch (error) {
       const unconnected = /not connected/i.test(String(error));
       this._failed.set(unconnected ? 'not_connected' : 'failed');
@@ -131,6 +146,22 @@ export class DataStore {
     const before = this.trace.report(id, null) as { connected?: boolean } | null;
     const found = before?.connected ? await this.ble.characteristics(id).catch(() => null) : null;
     return this.trace.report(id, found);
+  }
+
+  /** Errors and warnings of the last week, without keys and positions. */
+  private async errors(): Promise<object> {
+    const entries = await this.errorLog.all();
+    return {
+      keptDays: LOG_MAX_AGE_MS / 86_400_000,
+      count: entries.length,
+      device: navigator.userAgent,
+      entries: entries.map(({ at, last, level, message, count }) => ({
+        at: new Date(at).toISOString(),
+        ...(count > 1 ? { last: new Date(last).toISOString(), count } : {}),
+        level,
+        message,
+      })),
+    };
   }
 
   /** Why the surroundings in 3D may be missing; no place and no key in it. */

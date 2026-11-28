@@ -33,3 +33,14 @@ Datenbankversion 2: Sammlung `trip-values`, pro Fahrt ein Eintrag mit einem Punk
 bleiben Durchschnitt, tiefster und höchster Wert an der Fahrt (`Trip.stats`). Ohne OBD nur das
 Tempo. Wie die Fahrt selbst erst beim Ende gespeichert. Teil der Datensicherung. Ansicht:
 `logbook/feature/history-page.ts`, Adresse `#/chart?trip=<id>`. Frühere Fahrten haben keine Werte.
+
+## Fehlerprotokoll
+
+`core/logging` hält ab dem App-Start Fehler und Warnungen fest: `console.error`, `console.warn`,
+nicht abgefangene Fehler und abgelehnte Promises. Gespeichert in `kv` unter `meta/error-log`, also
+**nicht** in der Datensicherung. Es bleiben die Einträge der letzten 7 Tage, höchstens 500; ältere
+fallen beim nächsten Eintrag oder Auslesen weg. Dieselbe Meldung direkt hintereinander zählt
+hoch, statt neu zu entstehen. Vor dem Speichern werden Keys, Tokens (`access_token=`, `key=`,
+`Bearer`, `sk-`, `pk.`, `AIza…`) und Koordinaten (Zahlen mit 4 und mehr Nachkommastellen)
+ersetzt. Nichts wird gesendet; ansehen, kopieren und teilen auf der Seite «Daten auslesen»
+(Knopf «Fehlerprotokoll»).

@@ -17,10 +17,11 @@
     },
     "data": {
       "title": "Daten auslesen",
-      "note": "Liest alles aus, was OBD-Adapter und ESP32-Module liefern, und zeigt es als JSON zum Kopieren. Es wird nur gelesen, nichts verändert und nichts gesendet. Ohne Fahrgestellnummer, Keys und Standort; beim ESP32 kann der Titel der laufenden Musik enthalten sein.",
+      "note": "Liest alles aus, was OBD-Adapter und ESP32-Module liefern, und zeigt es als JSON zum Kopieren. Es wird nur gelesen, nichts verändert und nichts gesendet. Ohne Fahrgestellnummer, Keys und Standort; beim ESP32 kann der Titel der laufenden Musik enthalten sein. Das Fehlerprotokoll enthält Fehler und Warnungen der letzten 7 Tage, ohne Keys und Positionen; ältere Einträge werden automatisch gelöscht.",
       "obd": "OBD-Daten",
       "esp": "ESP32-Daten",
       "scene": "3D-Ansicht",
+      "errors": "Fehlerprotokoll",
       "reading": "Wird gelesen…",
       "stop": "Abbrechen",
       "copy": "Kopieren",
