@@ -24,7 +24,7 @@ import { NavigationStore } from './navigation.store';
 /** No progress for this long and a saver counts as failed, so saving ends. */
 const STALL_MS = 120_000;
 
-export const OFFLINE_SAVERS =new InjectionToken<OfflineSaver[]>('OFFLINE_SAVERS');
+export const OFFLINE_SAVERS = new InjectionToken<OfflineSaver[]>('OFFLINE_SAVERS');
 
 export type OfflineState =
   | { readonly kind: 'idle' }

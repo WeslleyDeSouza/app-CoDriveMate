@@ -64,6 +64,8 @@
     "base_mapbox": "Mapbox Standard (3D, Bäume, Sehenswürdigkeiten)",
     "base_mapboxnav": "Mapbox Navigation (schlicht)",
     "base_google": "Google Maps",
+    "google_on_mapbox": "Google-Route auf der Mapbox-Karte",
+    "google_on_mapbox_note": "Route, Stau und Ankunftszeit von Google, Karte von Mapbox; braucht beide Keys. Googles Bedingungen erlauben das nicht: auf eigenes Risiko, Google kann den Key sperren. Solche Routen werden nicht offline gespeichert",
     "scene_world": "3D-Kamera mit Auto (links)",
     "world_real": "Eigene 3D-Welt mit Luftbild (gratis)",
     "world_plain": "Eigene 3D-Welt schlicht (wenig Daten)",

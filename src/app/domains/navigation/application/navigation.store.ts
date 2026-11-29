@@ -21,7 +21,7 @@ import {
   maneuverKey,
   progressOn,
 } from '../domain/guidance';
-import { chooseMap, providerOf } from '../domain/map-choice';
+import { chooseMap, providerOf, routeProvidersFor } from '../domain/map-choice';
 import { searchVariants } from '../domain/search-text';
 import { NavigationRepository, NavigationService } from '../domain/ports';
 import { KeyRejectedError, Place, ProviderId, Route, RouteStep } from '../domain/route';
@@ -83,6 +83,13 @@ export class NavigationStore {
   private readonly chosenMap = computed(() =>
     chooseMap(this.settings().map, this.mapboxUsable(), this.googleUsable()),
   );
+  /** Whose routes belong on the chosen map; Google's on Mapbox only if the owner asked for it. */
+  private readonly routeProviders = computed(() =>
+    routeProvidersFor(
+      this.chosenMap(),
+      this.settings().map.googleRouteOnMapbox && this.googleUsable(),
+    ),
+  );
   /** Key for the map that is shown. */
   readonly mapToken = computed(() => {
     const kind = this.mapKind();
@@ -106,12 +113,12 @@ export class NavigationStore {
       [
         {
           id: 'google',
-          isAvailable: () => this.chosenMap() === 'google',
+          isAvailable: () => this.routeProviders().includes('google'),
           run: (from, to) => this.google.route(from, to),
         },
         {
           id: 'mapbox',
-          isAvailable: () => providerOf(this.chosenMap()) === 'mapbox',
+          isAvailable: () => this.routeProviders().includes('mapbox'),
           run: (from, to) => this.mapbox.route(from, to),
         },
         { id: 'osm', isAvailable: () => true, run: (from, to) => this.osm.route(from, to) },
@@ -142,10 +149,10 @@ export class NavigationStore {
     });
     effect(() => {
       // Another map was chosen: its provider's route replaces the one on it.
-      const expected = providerOf(this.chosenMap());
+      const expected = this.routeProviders();
       const provider = this._route()?.provider;
       const destination = untracked(this._destination);
-      if (!provider || provider === 'osm' || provider === expected || !destination) return;
+      if (!provider || provider === 'osm' || expected.includes(provider) || !destination) return;
       untracked(() => void this.calculate(destination, 'quiet'));
     });
     effect(() => {

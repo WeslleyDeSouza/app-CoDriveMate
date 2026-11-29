@@ -26,8 +26,8 @@ export interface VehicleProfile {
 }
 
 /** Plausible range of the speedometer correction in percent. */
-export const SPEEDO_PCT_MIN = -10;
-export const SPEEDO_PCT_MAX = 15;
+export const SPEEDO_PCT_MIN = -15;
+export const SPEEDO_PCT_MAX = 20;
 
 /** The speed to show in km/h: the OBD speed adjusted to read like the car's speedometer. */
 export function shownSpeedKmh(speedKmh: number, speedoPct: number): number {

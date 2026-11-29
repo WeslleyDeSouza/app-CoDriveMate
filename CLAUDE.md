@@ -389,6 +389,13 @@ follow later and is not planned yet. Consequences:
   Google is an optional extra, no longer the first choice of the automatic
   order. `ProviderChain` falls back to the next matching pair, never to Google
   content on a foreign map. Google data is not cached (see Data).
+
+  **Exception decided by the owner (2026-11-29, private use, told about the risk):** the
+  setting `map.googleRouteOnMapbox` (off by default) puts Google's route, traffic and
+  arrival time on the Mapbox map, with Mapbox routing as the fallback. This is against
+  Google's terms, may get the key or account blocked and **blocks a release** — it has to
+  be removed before one. Never make it the default, never extend it to Google places or
+  to the OSM map without asking, and Google routes stay uncached.
 - **Privacy by default:** position and trips are personal data. Local storage
   only, every external service opt-in, and the settings state per service what
   is sent and to whom (Google, Mapbox, Anthropic — all US recipients). See

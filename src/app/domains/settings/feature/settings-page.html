@@ -536,6 +536,20 @@
           <option value="google">{{ 'settings.base_google' | translate }}</option>
         </select>
       </label>
+      <label class="f">
+        <span>
+          {{ 'settings.google_on_mapbox' | translate }}
+          <em>{{ 'settings.google_on_mapbox_note' | translate }}</em>
+        </span>
+        <select
+          data-section-test="settings-google-on-mapbox"
+          [value]="draft().map.googleRouteOnMapbox ? '1' : '0'"
+          (change)="patch({ map: { googleRouteOnMapbox: on($event) } })"
+        >
+          <option value="0">{{ 'settings.off' | translate }}</option>
+          <option value="1">{{ 'settings.on' | translate }}</option>
+        </select>
+      </label>
       @for (name of ['google', 'mapbox', 'tomtom']; track name) {
         <ng-container *ngTemplateOutlet="keyField; context: { name: name, hint: keyHints[name] }" />
       }

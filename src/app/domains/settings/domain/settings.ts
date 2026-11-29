@@ -55,6 +55,11 @@ export interface AppSettings {
   map: {
     routingProvider: RoutingProvider;
     baseMap: BaseMap;
+    /**
+     * Google's route, traffic and times on the Mapbox map. Against Google's terms: the owner's
+     * own choice for private use (2026-11-29), never the default.
+     */
+    googleRouteOnMapbox: boolean;
     sceneWorld: SceneWorld;
     scene3d: boolean;
     /** round speedometer, instead of the 3D view or with it on large screens */
@@ -157,6 +162,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   map: {
     routingProvider: 'auto',
     baseMap: 'auto',
+    googleRouteOnMapbox: false,
     sceneWorld: 'real',
     scene3d: true,
     gauge: false,

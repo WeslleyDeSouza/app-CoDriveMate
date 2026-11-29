@@ -28,6 +28,12 @@ die Einstellung «Google» wirkt wie «Automatisch».
   ist sie eingeschaltet, `NativeSurface` rechnet sie selbst. Die Neigung bleibt gespeichert
   (`MapPreferences.pitch`); fast flach gilt als 2D. Auf keinem Gerät getestet.
 - Das Token setzt die App zur Laufzeit, es steht nicht im Build.
+- **Google-Route auf der Mapbox-Karte** (`map.googleRouteOnMapbox`, Vorgabe aus; Entscheid des
+  Inhabers vom 29.11.2026 für den privaten Gebrauch): Route, Stau und Ankunftszeit kommen von
+  Google, die Karte von Mapbox, Mapbox-Routing ist der Ersatz. Googles Bedingungen erlauben
+  das nicht; Google kann den Key sperren, und vor einer Veröffentlichung muss der Schalter
+  weg. Die Suche bleibt bei Mapbox, Google-Routen werden nicht offline gespeichert, und die
+  3D-Ansicht zeigt die Route dann in der Mapbox- und der eigenen Welt. Mit Keys ungetestet.
 - Nur Suche auf Absenden: Nominatim verbietet Autovervollständigung.
 - Google-Karte ohne Grafikbeschleunigung (Software-Rendering): Google liefert dann nur die flache
   Rasterkarte ohne Neigen und Drehen. Der 2D/3D-Knopf wird ausgeblendet und der Pfeil dreht sich

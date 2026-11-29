@@ -206,8 +206,8 @@ describe('SettingsPage', () => {
     });
 
     it.each([
-      ['20', 15],
-      ['-30', -10],
+      ['35', 20],
+      ['-30', -15],
       ['4.5', 4.5],
       ['', 0],
     ])('takes the speedometer correction "%s" as %d', async (value, pct) => {

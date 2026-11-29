@@ -10,8 +10,8 @@ describe('shownSpeedKmh', () => {
   });
 
   it('keeps the correction within a plausible range', () => {
-    expect(shownSpeedKmh(100, 50)).toBeCloseTo(115);
-    expect(shownSpeedKmh(100, -50)).toBeCloseTo(90);
+    expect(shownSpeedKmh(100, 50)).toBeCloseTo(120);
+    expect(shownSpeedKmh(100, -50)).toBeCloseTo(85);
     expect(shownSpeedKmh(100, Number.NaN)).toBe(100);
   });
 
