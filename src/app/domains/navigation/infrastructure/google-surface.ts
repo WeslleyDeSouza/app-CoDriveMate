@@ -1,3 +1,4 @@
+import { loadGoogleMaps, onGoogleKeyRefused } from '@core/map';
 import { Coordinate } from '../domain/geo';
 import { MapCamera, MapEvents, MapIcon, MapSurface, MapSurfaceOptions } from '../domain/ports';
 import { ARROW_PX, drawIcon } from './arrow';
@@ -14,6 +15,7 @@ interface GoogleMap {
   getZoom(): number | undefined;
   getHeading(): number | undefined;
   getTilt(): number | undefined;
+  getRenderingType?(): string;
 }
 interface Overlay {
   setMap(map: GoogleMap | null): void;
@@ -25,12 +27,6 @@ interface GoogleApi {
   Marker: new (options: object) => Overlay;
   TrafficLayer: new () => Overlay;
 }
-interface GoogleWindow {
-  google?: { maps: GoogleApi };
-  gm_authFailure?: () => void;
-  cdmGoogleReady?: () => void;
-}
-
 interface Layer {
   readonly id: string;
   readonly type: string;
@@ -43,48 +39,9 @@ interface Feature {
   readonly geometry: { readonly type: string; readonly coordinates: unknown };
 }
 
-const LOAD_TIMEOUT_MS = 20_000;
 /** Google counts tiles of 256 pixels, the others of 512. */
 const ZOOM_OFFSET = 1;
 const MAX_TILT = 67.5;
-
-let loading: Promise<GoogleApi> | undefined;
-let loadedKey = '';
-
-/**
- * Google Maps. Its API may only be loaded from Google itself, so this is the
- * one script that does not ship with the app; it loads only when the user
- * chose this map and entered a key.
- */
-function load(key: string): Promise<GoogleApi> {
-  const scope = globalThis as unknown as GoogleWindow;
-  // The API can be loaded only once; another key needs a new start.
-  if (loading && loadedKey === key) return loading;
-  if (loading) return Promise.reject(new Error('Google Maps needs a restart for another key.'));
-  loadedKey = key;
-  loading = new Promise<GoogleApi>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Google Maps timed out.')), LOAD_TIMEOUT_MS);
-    scope.cdmGoogleReady = () => {
-      clearTimeout(timer);
-      if (scope.google) resolve(scope.google.maps);
-      else reject(new Error('Google Maps failed.'));
-    };
-    const script = document.createElement('script');
-    script.async = true;
-    script.src =
-      'https://maps.googleapis.com/maps/api/js?v=weekly&loading=async&callback=cdmGoogleReady' +
-      '&region=CH&key=' +
-      encodeURIComponent(key);
-    script.onerror = () => {
-      clearTimeout(timer);
-      script.remove();
-      reject(new Error('Google Maps is not reachable.'));
-    };
-    document.head.append(script);
-  });
-  loading.catch(() => (loading = undefined));
-  return loading;
-}
 
 /** Draws the few kinds of layers the scene uses on a Google map. */
 export class GoogleSurface implements MapSurface {
@@ -98,6 +55,7 @@ export class GoogleSurface implements MapSurface {
   private current: MapCamera;
   private frame = 0;
   private ownMove = 0;
+  private flat = false;
 
   private constructor(
     private readonly api: GoogleApi,
@@ -113,10 +71,8 @@ export class GoogleSurface implements MapSurface {
     options: MapSurfaceOptions,
     events: MapEvents,
   ): Promise<GoogleSurface> {
-    const scope = globalThis as unknown as GoogleWindow;
-    const before = scope.gm_authFailure;
-    scope.gm_authFailure = () => events.onFailure(true);
-    const api = await load(options.token);
+    const restore = onGoogleKeyRefused(() => events.onFailure(true));
+    const api = (await loadGoogleMaps(options.token)) as GoogleApi;
     await api.importLibrary('maps');
     await api.importLibrary('marker');
     const map = new api.Map(container, {
@@ -130,9 +86,7 @@ export class GoogleSurface implements MapSurface {
       headingInteractionEnabled: true,
       tiltInteractionEnabled: true,
     });
-    const surface = new GoogleSurface(api, map, options.camera, () => {
-      scope.gm_authFailure = before;
-    });
+    const surface = new GoogleSurface(api, map, options.camera, restore);
     const user = (by: 'pan' | 'zoom' | 'rotate' | 'pitch') => () => {
       if (Date.now() - surface.ownMove < 250) return;
       surface.current = surface.read();
@@ -142,6 +96,13 @@ export class GoogleSurface implements MapSurface {
       cancelAnimationFrame(surface.frame);
       surface.ownMove = 0;
       user('pan')();
+    });
+    // Without hardware acceleration Google draws a flat raster map instead.
+    map.addListener('renderingtype_changed', () => {
+      if (map.getRenderingType?.() !== 'RASTER') return;
+      surface.flat = true;
+      events.onFlat?.();
+      surface.draw(surface.layers.find(({ id }) => id === 'cdm-me'));
     });
     map.addListener('zoom_changed', user('zoom'));
     map.addListener('tilt_changed', user('pitch'));
@@ -272,7 +233,8 @@ export class GoogleSurface implements MapSurface {
   private marker({ layout = {} }: Layer, feature: Feature, zIndex: number): Overlay {
     const icon = this.icons.get(String(evaluate(layout['icon-image'], feature))) ?? 'arrow';
     const heading = Number(feature.properties?.['heading'] ?? 0);
-    const angle = icon === 'arrow' ? heading - this.current.bearing : 0;
+    // A flat map keeps north up whatever was asked for.
+    const angle = icon === 'arrow' ? heading - (this.flat ? 0 : this.current.bearing) : 0;
     const size =
       (ARROW_PX / 2) * (typeof layout['icon-size'] === 'number' ? layout['icon-size'] : 1);
     return new this.api.Marker({

@@ -37,6 +37,7 @@ export class DeviceProbes extends ProbeSource {
       { id: 'notification', group: 'input', manual: true, run: () => this.notify() },
       ...[
         'MapboxNative',
+        'GoogleNative',
         'MediaNative',
         'SerialNative',
         'VoiceNative',

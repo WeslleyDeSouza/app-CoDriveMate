@@ -52,6 +52,42 @@ export function backdropCamera(
   };
 }
 
+/** Field of view of Google's native 3D map, set to the same value on both sides. */
+export const GOOGLE_FOV = 35;
+
+/** Camera of Google's native 3D map (Maps 3D SDK). */
+export interface GoogleCamera {
+  /** the point looked at */
+  readonly lat: number;
+  readonly lon: number;
+  /** its height in metres above sea level */
+  readonly altitude: number;
+  readonly heading: number;
+  /** 0 = straight down, 90 = level */
+  readonly tilt: number;
+  /** metres from the camera to that point */
+  readonly range: number;
+  readonly fov: number;
+}
+
+export function googleCamera(
+  view: BackdropView,
+  car: LonLat,
+  heading: number,
+  groundM: number,
+): GoogleCamera {
+  const [lon, lat] = ahead(car, heading, view.lookAheadM);
+  return {
+    lat,
+    lon,
+    altitude: groundM,
+    heading: (heading + view.turn + 360) % 360,
+    tilt: view.pitch,
+    range: view.distanceM,
+    fov: GOOGLE_FOV,
+  };
+}
+
 /** The same camera in the scene, where the car is at the origin and faces -z. */
 export function backdropPosition(view: BackdropView): {
   position: [number, number, number];

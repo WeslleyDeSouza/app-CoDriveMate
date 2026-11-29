@@ -30,7 +30,14 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MAPBOX_FOV, backdropCamera, backdropPosition, backdropView } from '../domain/backdrop';
+import {
+  GOOGLE_FOV,
+  MAPBOX_FOV,
+  backdropCamera,
+  backdropPosition,
+  backdropView,
+  googleCamera,
+} from '../domain/backdrop';
 import { CameraMode, activeMode, cameraView, turnTowards } from '../domain/camera';
 import {
   LonLat,
@@ -52,6 +59,7 @@ import {
 } from '../domain/ports';
 import { SunPosition, lightPreset, sunPosition } from '../domain/sun';
 import { Flat, MeshData, ribbon } from '../domain/world-geometry';
+import { GoogleBackdrop, openGoogleBackdrop } from './google-backdrop';
 import { MapboxBackdrop } from './mapbox-backdrop';
 import { SceneGround } from './scene-ground';
 import { asphaltMaterial, facadeMaterial, sceneUniforms, towardsCamera } from './scene-materials';
@@ -169,6 +177,10 @@ export class ThreeScene implements SceneRenderer {
   private backdrop?: MapboxBackdrop;
   /** Set from opening the backdrop until it is closed. */
   private backdropToken?: object;
+  /** Google's own 3D map below the car, instead of its tiles drawn here. */
+  private googleBackdrop?: GoogleBackdrop;
+  private googleBackdropToken?: object;
+  private googleNativeFailed = false;
   private attribution = '';
 
   private readonly smooth: [number, number] = [0, 0];
@@ -309,6 +321,7 @@ export class ThreeScene implements SceneRenderer {
     this.destroyed = true;
     this.resizer.disconnect();
     this.closeBackdrop();
+    this.closeGoogleBackdrop();
     this.swissBuildings?.dispose();
     this.swissTrees?.dispose();
     this.google?.dispose();
@@ -339,6 +352,21 @@ export class ThreeScene implements SceneRenderer {
 
   private get worldKind(): SceneWorld {
     return this.appearance?.world ?? 'plain';
+  }
+
+  /**
+   * Google draws its world itself (native SDK in the apps, 3D Maps of the JavaScript API
+   * otherwise): only where the height of the ground is known (swisstopo), which its
+   * camera needs.
+   */
+  private get googleNative(): boolean {
+    return (
+      this.worldKind === 'google' &&
+      this.origin !== null &&
+      !this.googleNativeFailed &&
+      !!this.appearance?.options.googleNative &&
+      hasAerialImages(this.origin)
+    );
   }
 
   /** The world made of our own geometry, not a map of a provider. */
@@ -476,11 +504,14 @@ export class ThreeScene implements SceneRenderer {
     const swiss = own && this.origin !== null && hasAerialImages(this.origin);
     const real = world === 'real';
     // Buildings and trees of swisstopo stand at their true height.
-    const terrain = swiss && (options.terrain || options.swissBuildings || options.swissTrees);
+    const native = this.googleNative;
+    const terrain =
+      native || (swiss && (options.terrain || options.swissBuildings || options.swissTrees));
 
     this.ground.setOptions(real && swiss, options.sharpAerial, terrain);
     this.setTilesets(swiss && options.swissBuildings, swiss && options.swissTrees);
-    this.setGoogle(world === 'google' && inWorld ? appearance.googleKey : '');
+    this.setGoogle(world === 'google' && inWorld && !native ? appearance.googleKey : '');
+    this.setGoogleBackdrop(native);
     this.setBackdrop(world === 'mapbox' && inWorld);
 
     this.renderer.shadowMap.enabled = options.shadows && this.quality.shadowMap > 0;
@@ -646,6 +677,51 @@ export class ThreeScene implements SceneRenderer {
     );
   }
 
+  /** Opens Google's own map as soon as the height of the ground is known. */
+  private setGoogleBackdrop(wanted: boolean): void {
+    if (!wanted) return this.closeGoogleBackdrop();
+    const ground = this.groundHeight(0);
+    if (this.googleBackdropToken || !this.appearance || !this.pose.at || ground === null) return;
+    const token = (this.googleBackdropToken = {});
+    const camera = googleCamera(
+      backdropView('chase', 0, 0),
+      this.pose.at,
+      this.pose.heading,
+      ground,
+    );
+    const mine = () => this.googleBackdropToken === token;
+    // Could not be opened or broke: Google's tiles are drawn here instead.
+    const failed = () => {
+      if (!mine()) return;
+      this.googleNativeFailed = true;
+      this.closeGoogleBackdrop();
+      this.applyAppearance();
+    };
+    openGoogleBackdrop(this.container, this.appearance.googleKey, camera, {
+      onKeyRefused: () => {
+        if (mine()) this.events.onWorldFailed('google', true);
+      },
+      onFailed: failed,
+    }).then((backdrop) => {
+      if (!mine()) return backdrop.close();
+      this.googleBackdrop = backdrop;
+    }, failed);
+  }
+
+  private closeGoogleBackdrop(): void {
+    this.googleBackdropToken = undefined;
+    this.googleBackdrop?.close();
+    this.googleBackdrop = undefined;
+  }
+
+  /** Height above sea level `aheadM` in front of the car; null until the terrain is loaded. */
+  private groundHeight(aheadM: number): number | null {
+    if (this.ground.base === 0) return null;
+    const x = this.smooth[0] + Math.sin(this.smoothHeading * RAD) * aheadM;
+    const z = this.smooth[1] - Math.cos(this.smoothHeading * RAD) * aheadM;
+    return this.ground.base + this.ground.elevation(x, z);
+  }
+
   private closeBackdrop(): void {
     this.backdropToken = undefined;
     this.backdrop?.close();
@@ -662,7 +738,7 @@ export class ThreeScene implements SceneRenderer {
         ? sunPosition(new Date(), this.origin ?? SOMEWHERE)
         : { altitude: dark ? 0 : 40, azimuth: 200 };
     const world = this.worldKind;
-    const drawn = world !== 'mapbox';
+    const drawn = world !== 'mapbox' && !this.googleNative;
     this.sky.setSun(this.sunNow);
     this.sky.setVisible(options.sky && drawn && inWorld, options.sky && drawn && inWorld);
     this.sky.setShadows(options.shadows && drawn ? this.quality.shadowMap : 0);
@@ -860,10 +936,11 @@ export class ThreeScene implements SceneRenderer {
   }
 
   private checkGround(): void {
-    if (this.ownWorld) {
+    if (this.ownWorld || this.googleNative) {
       this.ground.update(this.lonLat(...this.smooth), ...this.smooth);
       this.chooseBuildings();
     }
+    if (this.googleNative) this.setGoogleBackdrop(true);
     if (this.google) {
       const surface = this.google.surface();
       // Trees and bridges must not lift the car at once.
@@ -948,6 +1025,21 @@ export class ThreeScene implements SceneRenderer {
         this.container.clientHeight || 400,
       );
       this.backdrop.setCamera(camera, this.smoothHeading, time);
+      return;
+    }
+    if (this.googleBackdrop && this.origin) {
+      const view = backdropView(mode, speed, (this.orbitAngle / RAD) % 360);
+      const { position, target } = backdropPosition(view);
+      this.setFov(GOOGLE_FOV);
+      this.camera.position.set(...position);
+      this.camera.lookAt(...target);
+      const ground = this.groundHeight(view.lookAheadM);
+      if (ground !== null) {
+        this.googleBackdrop.setCamera(
+          googleCamera(view, this.lonLat(...this.smooth), this.smoothHeading, ground),
+          time,
+        );
+      }
       return;
     }
     this.setFov(this.camera.aspect < 1.1 ? 44 : 34);

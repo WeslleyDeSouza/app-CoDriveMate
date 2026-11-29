@@ -1,5 +1,6 @@
 import { MAX_PITCH, PITCH_PER_PX, TwoFingerGesture, twoFingerGesture } from '../domain/map-gesture';
 import { MapboxNative } from '@codrivemate/mapbox-native';
+import { holdNativeLayer } from '@core/device';
 import { panCenter } from '../domain/geo';
 import {
   MapCamera,
@@ -11,15 +12,11 @@ import {
 } from '../domain/ports';
 import { drawIcon } from './arrow';
 
-/** Marks the document so that everything above the native map is transparent. */
-const CSS_CLASS = 'native-map';
-
 /**
  * Mapbox Maps SDK for iOS and Android. The native view lies behind the web
  * view, which gets all touches; gestures are therefore handled here.
  */
 export class NativeSurface implements MapSurface {
-  private static open = 0;
   private current: MapCamera;
   private closed = false;
   private readonly cleanup: (() => void)[] = [];
@@ -50,8 +47,8 @@ export class NativeSurface implements MapSurface {
       if (error.mapId === mapId && error.rejected) events.onFailure(true);
     });
     surface.cleanup.push(() => void listener.remove());
-    NativeSurface.open++;
-    document.documentElement.classList.add(CSS_CLASS);
+    // Everything above the native map becomes transparent.
+    surface.cleanup.push(holdNativeLayer());
     try {
       await MapboxNative.create({
         mapId,
@@ -131,7 +128,6 @@ export class NativeSurface implements MapSurface {
     if (this.closed) return;
     this.closed = true;
     this.cleanup.splice(0).forEach((undo) => undo());
-    if (--NativeSurface.open === 0) document.documentElement.classList.remove(CSS_CLASS);
     void MapboxNative.destroy({ mapId: this.mapId }).catch(() => undefined);
   }
 

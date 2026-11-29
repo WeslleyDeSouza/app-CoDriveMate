@@ -30,6 +30,11 @@
   height: 100%;
 }
 
+/* Google's native map lies behind the web view too. */
+:host:has(.backdrop-native) {
+  background: transparent;
+}
+
 /* The map below the car. Mapbox sets its own position. */
 .canvas ::ng-deep .backdrop.backdrop {
   position: absolute;

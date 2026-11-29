@@ -1,4 +1,11 @@
-import { backdropCamera, backdropPosition, backdropView, zoomForDistance } from './backdrop';
+import {
+  GOOGLE_FOV,
+  backdropCamera,
+  backdropPosition,
+  backdropView,
+  googleCamera,
+  zoomForDistance,
+} from './backdrop';
 import { LonLat, METRES_PER_DEGREE_LAT } from './environment';
 import { daylight, lightPreset, skyColors, sunPosition } from './sun';
 import { HeightField, decodeHeights, terrainTileOf } from './terrain';
@@ -103,5 +110,29 @@ describe('camera over a map', () => {
     const { position } = backdropPosition(backdropView('side', 0, 0));
     expect(position[0]).toBeLessThan(-10);
     expect(position[2]).toBeCloseTo(0, 6);
+  });
+});
+
+describe("camera of Google's native map", () => {
+  const ZURICH_CITY: [number, number] = [8.54, 47.378];
+
+  it('looks at the ground in front of the car from the same distance and angle', () => {
+    const view = backdropView('chase', 0, 0);
+    const camera = googleCamera(view, ZURICH_CITY, 0, 408);
+
+    expect(camera).toMatchObject({
+      altitude: 408,
+      heading: 0,
+      tilt: view.pitch,
+      range: view.distanceM,
+      fov: GOOGLE_FOV,
+    });
+    expect(camera.lon).toBeCloseTo(ZURICH_CITY[0], 6);
+    // 6 m ahead when heading north
+    expect((camera.lat - ZURICH_CITY[1]) * 111_320).toBeCloseTo(view.lookAheadM, 0);
+  });
+
+  it('turns with the car and with the side view', () => {
+    expect(googleCamera(backdropView('side', 0, 0), ZURICH_CITY, 300, 400).heading).toBe(30);
   });
 });

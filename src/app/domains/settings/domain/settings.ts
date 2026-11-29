@@ -76,6 +76,8 @@ export interface AppSettings {
       facades: boolean;
       /** asphalt, edge lines, zebra crossings */
       roadDetails: boolean;
+      /** Google's world from the native SDK (iOS app), otherwise drawn in the web view */
+      googleNative: boolean;
     };
     trafficLayer: boolean;
     swissTrafficReports: boolean;
@@ -168,6 +170,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
       swissTrees: true,
       facades: true,
       roadDetails: true,
+      googleNative: true,
     },
     trafficLayer: true,
     swissTrafficReports: false,

@@ -46,6 +46,33 @@ native Plugin kann dafür mehrere Karten (`mapId`).
 
 Eine zweite Karte zählt bei Mapbox als zusätzlicher Kartenaufruf.
 
+## Google-Umgebung nativ (iOS)
+
+Stand: 29.11.2026. **Nicht kompiliert, nicht auf einem Gerät gelaufen.**
+
+Gleiches Prinzip wie bei Mapbox: Die Welt kommt aus dem nativen «Maps 3D SDK for iOS»
+(`plugins/google-native`, SwiftUI-`Map` in einem `UIHostingController` unter dem WebView,
+ohne Gesten und Bedienknöpfe), three.js zeichnet darüber nur das Auto mit seinen
+Glanzlichtern. Die Kamera wird für jedes Bild gesetzt (`googleCamera` in
+`domain/backdrop.ts`: Blickpunkt vor dem Auto, Richtung, Neigung, Abstand, Öffnungswinkel
+35°). Im SDK wird also kein Modell bewegt.
+
+Schaltbar unter Einstellungen → «Anzeige und 3D» → «Google-Welt nativ»
+(`map.scene.googleNative`, Vorgabe ein). Nativ nur, wenn alles zutrifft: iOS-App, Plugin im
+Build, Umgebung «Google», Schweiz. Sonst und bei einem Fehler beim Öffnen zeichnet wie bisher
+three.js die Photorealistic 3D Tiles.
+
+| Punkt | Stand |
+|---|---|
+| Build | Das SDK gibt es nur über Swift Package Manager (1.0.0, Binär-Framework, iOS 16, Xcode 16). Das iOS-Projekt nutzt CocoaPods mit iOS 15: Das Plugin ist deshalb **noch nicht eingebunden** (kein Eintrag in `package.json`, kein Podspec). Nötig: iOS-Projekt auf SPM und iOS 16 umstellen, dann `"@codrivemate/google-native": "file:plugins/google-native"` eintragen |
+| Höhe | Die Kamera des SDK will die Höhe des Blickpunkts in Metern über Meer. Sie kommt aus dem swisstopo-Gelände, darum nur in der Schweiz. **Offen:** ob beide dieselbe Bezugshöhe meinen (Geoid oder Ellipsoid, in der Schweiz rund 50 m Unterschied); stimmt es nicht, schwebt oder versinkt das Auto und es braucht einen festen Abgleich |
+| Öffnungswinkel | Ob das SDK ihn senkrecht oder waagrecht misst, steht nicht in der Doku; three.js misst senkrecht |
+| Schatten, Himmel | entfallen wie bei Mapbox: Licht und Tageszeit lassen sich im SDK nicht steuern |
+| Verdeckung | Das Auto liegt immer über der Karte, auch wenn ein Haus oder Baum davor stünde |
+| Key | wird beim Öffnen gesetzt (`Map.apiKey`); ob ein später geänderter Key ohne Neustart gilt, ist nicht dokumentiert. Ein abgelehnter Key wird nicht gemeldet (das SDK hat dafür kein Ereignis) |
+| Google Cloud | Welche API für das SDK zu aktivieren ist und was es kostet, steht nicht eindeutig in der Doku |
+| Android | kein Plugin |
+
 ## Route
 
 In der Mapbox-Umgebung erscheint nur eine Mapbox-Route, in der Google-Umgebung keine.
@@ -89,6 +116,9 @@ kompiliert), das Speichern einer Route im echten Betrieb.
 - `3d-tiles-renderer` 0.5 (Apache-2.0), Draco-Decoder aus three.js (Apache-2.0),
   ausgeliefert unter `assets/draco`.
 - swisstopo: freie Geodaten, Quellenangabe «© swisstopo» bleibt sichtbar.
+- Google Maps 3D SDK for iOS 1.0.0 (`github.com/googlemaps/ios-maps-3d-sdk`, Binär-Framework,
+  Google Maps Platform Terms of Service), zieht `ios-places-sdk` 11.x nach; erst mit der
+  SPM-Umstellung im Build. Die Angabe «Google» bleibt in der Ansicht sichtbar.
 
 ## Modell
 

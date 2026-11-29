@@ -65,6 +65,8 @@ export interface SceneOptions {
   readonly swissTrees: boolean;
   readonly facades: boolean;
   readonly roadDetails: boolean;
+  /** Google's world from the native SDK where the app has it, instead of drawn here */
+  readonly googleNative: boolean;
 }
 
 export interface SceneAppearance {

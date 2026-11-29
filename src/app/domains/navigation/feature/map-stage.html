@@ -80,15 +80,17 @@
       <i class="ti ti-route" aria-hidden="true"></i>
     </button>
   }
-  <button
-    type="button"
-    data-section-test="map-tilt"
-    [attr.aria-pressed]="preferences().tilted"
-    [attr.aria-label]="'navigation.button.tilt' | translate"
-    (click)="toggleTilt()"
-  >
-    {{ preferences().tilted ? '2D' : '3D' }}
-  </button>
+  @if (!flat()) {
+    <button
+      type="button"
+      data-section-test="map-tilt"
+      [attr.aria-pressed]="preferences().tilted"
+      [attr.aria-label]="'navigation.button.tilt' | translate"
+      (click)="toggleTilt()"
+    >
+      {{ preferences().tilted ? '2D' : '3D' }}
+    </button>
+  }
   <button
     type="button"
     data-section-test="map-zoom-in"

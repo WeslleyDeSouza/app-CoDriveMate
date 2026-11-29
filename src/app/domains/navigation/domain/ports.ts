@@ -94,6 +94,8 @@ export interface MapEvents {
   onUserMove(by: 'pan' | 'zoom' | 'rotate' | 'pitch', camera: MapCamera): void;
   /** The map cannot be shown; `keyRejected` if the provider refused the key. */
   onFailure(keyRejected: boolean): void;
+  /** The map can only be shown flat, without tilt and rotation (Google without a graphics card). */
+  onFlat?(): void;
 }
 
 /**

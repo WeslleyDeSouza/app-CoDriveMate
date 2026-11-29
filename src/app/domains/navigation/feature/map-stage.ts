@@ -81,6 +81,8 @@ export class MapStage {
   private surface?: MapSurface;
   private readonly scene = signal<MapScene | null>(null);
   protected readonly mapState = signal<'loading' | 'ready' | 'failed'>('loading');
+  /** The map shown cannot be tilted: the button for it would do nothing. */
+  protected readonly flat = signal(false);
   protected readonly preferences = signal<MapPreferences>(DEFAULT_MAP_PREFERENCES);
   private readonly preferencesLoaded = signal(false);
   private readonly free = signal(false);
@@ -360,6 +362,7 @@ export class MapStage {
     this.surface?.destroy();
     this.surface = undefined;
     this.mapState.set('loading');
+    this.flat.set(false);
     // Every map gets its own element, so a late one cannot disturb the next.
     const element = document.createElement('div');
     element.className = 'map-host';
@@ -374,6 +377,9 @@ export class MapStage {
           onUserMove: (by, moved) => this.userMoved(by, moved),
           onFailure: (rejected) => {
             if (!cancelled()) this.navigation.mapFailed(rejected);
+          },
+          onFlat: () => {
+            if (!cancelled()) this.flat.set(true);
           },
         },
       );

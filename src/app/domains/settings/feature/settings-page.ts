@@ -168,6 +168,7 @@ export class SettingsPage {
     'swissTrees',
     'facades',
     'roadDetails',
+    'googleNative',
   ];
 
   /** What may be spoken besides the navigation. */
