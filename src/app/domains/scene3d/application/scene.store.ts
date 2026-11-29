@@ -73,9 +73,14 @@ export class SceneStore {
   readonly route = computed(() => {
     const world = this.world();
     if (world === 'google') return null;
-    if (world === 'mapbox' && this.navigation.route()?.provider !== 'mapbox') return null;
-    // A route of Google belongs on Google's map only.
-    if (this.navigation.route()?.provider === 'google') return null;
+    const provider = this.navigation.route()?.provider;
+    // A route of Google belongs on Google's map only, unless the owner chose otherwise.
+    if (provider === 'google') {
+      return this.settings.settings().map.googleRouteOnMapbox
+        ? (this.routeLine()?.points ?? null)
+        : null;
+    }
+    if (world === 'mapbox' && provider !== 'mapbox') return null;
     return this.routeLine()?.points ?? null;
   });
 

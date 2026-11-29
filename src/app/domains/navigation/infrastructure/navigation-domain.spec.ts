@@ -8,7 +8,7 @@ import {
   maneuverKey,
   progressOn,
 } from '../domain/guidance';
-import { chooseMap } from '../domain/map-choice';
+import { chooseMap, routeProvidersFor } from '../domain/map-choice';
 import { NoRouteError, Route } from '../domain/route';
 
 const A: Coordinate = [8.54, 47.37];
@@ -226,6 +226,22 @@ describe('guidance', () => {
     expect(formatDuration(20)).toBe('1 min');
     expect(formatDuration(3590)).toBe('1 h 0 min');
     expect(formatDuration(5400)).toBe('1 h 30 min');
+  });
+});
+
+describe('routeProvidersFor', () => {
+  it('keeps map and route with the same provider', () => {
+    expect(routeProvidersFor('mapbox', false)).toEqual(['mapbox']);
+    expect(routeProvidersFor('mapboxnav', false)).toEqual(['mapbox']);
+    expect(routeProvidersFor('google', false)).toEqual(['google']);
+    expect(routeProvidersFor('ofm', false)).toEqual(['osm']);
+  });
+
+  it("puts Google's route on the Mapbox map only when that was chosen, Mapbox as the fallback", () => {
+    expect(routeProvidersFor('mapbox', true)).toEqual(['google', 'mapbox']);
+    expect(routeProvidersFor('mapboxnav', true)).toEqual(['google', 'mapbox']);
+    expect(routeProvidersFor('ofm', true)).toEqual(['osm']);
+    expect(routeProvidersFor('google', true)).toEqual(['google']);
   });
 });
 
