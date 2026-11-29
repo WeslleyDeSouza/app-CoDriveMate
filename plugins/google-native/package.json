@@ -1,13 +1,14 @@
 {
   "name": "@codrivemate/google-native",
   "version": "0.1.0",
-  "description": "Thin bridge to the Google Maps 3D SDK for iOS: photorealistic 3D map behind the web view",
+  "description": "Thin bridge to the Google Maps 3D SDK for iOS and Android: photorealistic 3D map behind the web view",
   "private": true,
-  "files": ["ios/Sources", "Package.swift"],
+  "files": ["ios/Sources", "android/src/main/", "android/build.gradle", "Package.swift"],
   "peerDependencies": {
     "@capacitor/core": ">=8.0.0"
   },
   "capacitor": {
-    "ios": { "src": "ios" }
+    "ios": { "src": "ios" },
+    "android": { "src": "android" }
   }
 }

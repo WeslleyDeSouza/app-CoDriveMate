@@ -46,32 +46,43 @@ native Plugin kann dafür mehrere Karten (`mapId`).
 
 Eine zweite Karte zählt bei Mapbox als zusätzlicher Kartenaufruf.
 
-## Google-Umgebung nativ (iOS)
+## Google-Umgebung, von Google gezeichnet
 
-Stand: 29.11.2026. **Nicht kompiliert, nicht auf einem Gerät gelaufen.**
+Stand: 29.11.2026. **Die Plugins sind nicht kompiliert und liefen auf keinem Gerät; die
+Browser-Variante wurde nie gesehen** (der Entwicklungsrechner hat keine Grafikbeschleunigung,
+Google verweigert dort die 3D-Karte).
 
-Gleiches Prinzip wie bei Mapbox: Die Welt kommt aus dem nativen «Maps 3D SDK for iOS»
-(`plugins/google-native`, SwiftUI-`Map` in einem `UIHostingController` unter dem WebView,
-ohne Gesten und Bedienknöpfe), three.js zeichnet darüber nur das Auto mit seinen
-Glanzlichtern. Die Kamera wird für jedes Bild gesetzt (`googleCamera` in
-`domain/backdrop.ts`: Blickpunkt vor dem Auto, Richtung, Neigung, Abstand, Öffnungswinkel
-35°). Im SDK wird also kein Modell bewegt.
+Gleiches Prinzip wie bei Mapbox: Google zeichnet die Welt, three.js darüber nur das Auto mit
+seinen Glanzlichtern. Die Kamera wird für jedes Bild gesetzt (`googleCamera` in
+`domain/backdrop.ts`: Blickpunkt vor dem Auto mit Höhe über Meer, Richtung, Neigung,
+Abstand, Öffnungswinkel 35° senkrecht). Es wird also nirgends ein Modell bewegt.
 
-Schaltbar unter Einstellungen → «Anzeige und 3D» → «Google-Welt nativ»
-(`map.scene.googleNative`, Vorgabe ein). Nativ nur, wenn alles zutrifft: iOS-App, Plugin im
-Build, Umgebung «Google», Schweiz. Sonst und bei einem Fehler beim Öffnen zeichnet wie bisher
-three.js die Photorealistic 3D Tiles.
+| Wo | Womit |
+|---|---|
+| iOS-App | Maps 3D SDK for iOS 1.0.0 (`plugins/google-native`, SwiftUI-`Map` in einem `UIHostingController` unter dem WebView) |
+| Android-App | Maps 3D SDK for Android 16.0.1 (`Map3DView` unter dem WebView) |
+| Browser, und Apps ohne das Plugin | 3D Maps der Maps JavaScript API (`Map3DElement`, Bibliothek `maps3d`) |
+| wenn das nicht geht | wie bisher: three.js zeichnet die Photorealistic 3D Tiles |
+
+Schaltbar unter Einstellungen → «Anzeige und 3D» → «Google-Welt von Google gezeichnet»
+(`map.scene.googleNative`, Vorgabe ein; aus = immer die Kacheln in three.js). Nur in der
+Schweiz, weil die Höhe aus dem swisstopo-Gelände kommt. Auf die Kacheln wird gewechselt, wenn
+die Karte nicht geöffnet werden kann, wenn sie einen Fehler meldet (`gmp-error`) oder wenn der
+Browser nur per Software zeichnet (geprüft mit `failIfMajorPerformanceCaveat`).
 
 | Punkt | Stand |
 |---|---|
-| Build | Das SDK gibt es nur über Swift Package Manager (1.0.0, Binär-Framework, iOS 16, Xcode 16). Das iOS-Projekt nutzt CocoaPods mit iOS 15: Das Plugin ist deshalb **noch nicht eingebunden** (kein Eintrag in `package.json`, kein Podspec). Nötig: iOS-Projekt auf SPM und iOS 16 umstellen, dann `"@codrivemate/google-native": "file:plugins/google-native"` eintragen |
-| Höhe | Die Kamera des SDK will die Höhe des Blickpunkts in Metern über Meer. Sie kommt aus dem swisstopo-Gelände, darum nur in der Schweiz. **Offen:** ob beide dieselbe Bezugshöhe meinen (Geoid oder Ellipsoid, in der Schweiz rund 50 m Unterschied); stimmt es nicht, schwebt oder versinkt das Auto und es braucht einen festen Abgleich |
-| Öffnungswinkel | Ob das SDK ihn senkrecht oder waagrecht misst, steht nicht in der Doku; three.js misst senkrecht |
-| Schatten, Himmel | entfallen wie bei Mapbox: Licht und Tageszeit lassen sich im SDK nicht steuern |
+| Build iOS | Das SDK gibt es nur über Swift Package Manager (Binär-Framework, iOS 16, Xcode 16). Das iOS-Projekt nutzt CocoaPods mit iOS 15: Das Plugin ist deshalb **noch nicht eingebunden** (kein Eintrag in `package.json`, kein Podspec). Nötig: iOS-Projekt auf SPM und iOS 16 umstellen, dann `"@codrivemate/google-native": "file:plugins/google-native"` eintragen |
+| Build Android | braucht denselben Eintrag in `package.json`; solange er fehlt, ist auch Android ohne Plugin |
+| **Key bei Android** | Das Android-SDK liest den Key nur aus dem Manifest, nicht zur Laufzeit. Er muss dem Build mitgegeben werden (`-PMAPS3D_API_KEY=…` oder `gradle.properties` ausserhalb des Repos, in Capawesome Cloud als Geheimnis). **Das weicht von der Regel «keine Keys im Build» ab** und ist vor einer Veröffentlichung zu entscheiden; der Key liegt nie im Repository. Ohne ihn startet die Karte nicht und es bleibt bei den Kacheln |
+| Key bei iOS | wird beim Öffnen gesetzt (`Map.apiKey`); ob ein später geänderter Key ohne Neustart gilt, ist nicht dokumentiert. Ein abgelehnter Key wird vom SDK nicht gemeldet |
+| Höhe | Alle drei Varianten wollen die Höhe des Blickpunkts in Metern über Meer. **Offen:** ob Google und swisstopo dieselbe Bezugshöhe meinen (Geoid oder Ellipsoid, in der Schweiz rund 50 m Unterschied); stimmt es nicht, schwebt oder versinkt das Auto und es braucht einen festen Abgleich |
+| Öffnungswinkel | JavaScript: senkrecht, einstellbar (stimmt mit three.js überein). iOS: einstellbar, aber ob senkrecht oder waagrecht, steht nicht in der Doku. Android: nicht einstellbar, Wert unbekannt; dort passt die Grösse des Autos womöglich nicht |
+| Schatten, Himmel | entfallen wie bei Mapbox: Licht und Tageszeit lassen sich nicht steuern |
 | Verdeckung | Das Auto liegt immer über der Karte, auch wenn ein Haus oder Baum davor stünde |
-| Key | wird beim Öffnen gesetzt (`Map.apiKey`); ob ein später geänderter Key ohne Neustart gilt, ist nicht dokumentiert. Ein abgelehnter Key wird nicht gemeldet (das SDK hat dafür kein Ereignis) |
-| Google Cloud | Welche API für das SDK zu aktivieren ist und was es kostet, steht nicht eindeutig in der Doku |
-| Android | kein Plugin |
+| Kamera | höher als in den anderen Welten (`googleView`: 19 bis 30 m über der Strasse). Aus zwei Gründen, beide am 29.11.2026 im Browser des Inhabers gesehen: Googles Welt stammt aus Luftbildern und wirkt aus wenigen Metern Höhe verschmolzen; und eine Kamera neben dem Auto landet in engen Strassen in einem Haus, worauf Google sie selbst verschiebt und das Auto nicht mehr zum Bild passt (es schwebte). Die Heckansicht sass dabei richtig auf der Strasse, die Höhe aus swisstopo stimmte dort also |
+| Google Cloud | Für JavaScript genügt nach Doku die Maps JavaScript API. Welche API die SDKs brauchen und was die 3D-Karte kostet, steht nicht eindeutig in der Doku (die Preisliste nennt nur «Photorealistic 3D Tiles», 1000 frei pro Monat) |
+| Offline | nie: Googles Bedingungen verbieten das Vorladen und Speichern, die SDKs bieten es nicht an |
 
 ## Route
 
@@ -117,8 +128,10 @@ kompiliert), das Speichern einer Route im echten Betrieb.
   ausgeliefert unter `assets/draco`.
 - swisstopo: freie Geodaten, Quellenangabe «© swisstopo» bleibt sichtbar.
 - Google Maps 3D SDK for iOS 1.0.0 (`github.com/googlemaps/ios-maps-3d-sdk`, Binär-Framework,
-  Google Maps Platform Terms of Service), zieht `ios-places-sdk` 11.x nach; erst mit der
-  SPM-Umstellung im Build. Die Angabe «Google» bleibt in der Ansicht sichtbar.
+  zieht `ios-places-sdk` 11.x nach) und for Android 16.0.1
+  (`com.google.android.gms:play-services-maps3d`), beide unter den Google Maps Platform Terms
+  of Service und erst im Build, wenn das Plugin eingetragen ist. Die Angabe «Google» bleibt
+  in der Ansicht sichtbar.
 
 ## Modell
 

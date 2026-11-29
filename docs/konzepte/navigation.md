@@ -29,6 +29,9 @@ die Einstellung «Google» wirkt wie «Automatisch».
   (`MapPreferences.pitch`); fast flach gilt als 2D. Auf keinem Gerät getestet.
 - Das Token setzt die App zur Laufzeit, es steht nicht im Build.
 - Nur Suche auf Absenden: Nominatim verbietet Autovervollständigung.
+- Google-Karte ohne Grafikbeschleunigung (Software-Rendering): Google liefert dann nur die flache
+  Rasterkarte ohne Neigen und Drehen. Der 2D/3D-Knopf wird ausgeblendet und der Pfeil dreht sich
+  nach Norden bezogen (29.11.2026, im Chrome des Entwicklungsrechners gesehen).
 
 ## Offline
 

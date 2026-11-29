@@ -19,6 +19,8 @@ interface GoogleMap {
 }
 interface Overlay {
   setMap(map: GoogleMap | null): void;
+  /** markers only */
+  setOptions?(options: object): void;
 }
 interface GoogleApi {
   importLibrary(name: string): Promise<unknown>;
@@ -48,6 +50,8 @@ export class GoogleSurface implements MapSurface {
   private readonly data = new Map<string, readonly Feature[]>();
   private readonly layers: Layer[] = [];
   private readonly overlays = new Map<string, Overlay[]>();
+  /** What each marker shows now, so that it is only touched when that changes. */
+  private readonly shown = new WeakMap<Overlay, string>();
   private readonly icons = new Map<string, MapIcon>();
   private readonly images = new Map<string, string>();
   private readonly hidden = new Set<string>();
@@ -202,6 +206,7 @@ export class GoogleSurface implements MapSurface {
 
   private draw(layer: Layer | undefined): void {
     if (!layer) return;
+    if (this.moveMarkers(layer)) return;
     this.overlays.get(layer.id)?.forEach((overlay) => overlay.setMap(null));
     this.overlays.delete(layer.id);
     if (this.hidden.has(layer.id)) return;
@@ -230,15 +235,43 @@ export class GoogleSurface implements MapSurface {
     });
   }
 
-  private marker({ layout = {} }: Layer, feature: Feature, zIndex: number): Overlay {
+  /**
+   * Moves the markers of a layer instead of replacing them: a marker that is removed and
+   * created again with every position blinks. False if their number changed.
+   */
+  private moveMarkers(layer: Layer): boolean {
+    const markers = this.overlays.get(layer.id);
+    if (layer.type !== 'symbol' || !markers?.length || this.hidden.has(layer.id)) return false;
+    const points = (this.data.get(layer.source) ?? []).filter(
+      ({ geometry }) => geometry.type === 'Point',
+    );
+    if (points.length !== markers.length) return false;
+    const zIndex = this.layers.indexOf(layer);
+    points.forEach((feature, i) => {
+      const options = this.markerOptions(layer, feature, zIndex);
+      const text = JSON.stringify(options);
+      if (this.shown.get(markers[i]) === text) return;
+      this.shown.set(markers[i], text);
+      markers[i].setOptions?.(options);
+    });
+    return true;
+  }
+
+  private marker(layer: Layer, feature: Feature, zIndex: number): Overlay {
+    const options = this.markerOptions(layer, feature, zIndex);
+    const marker = new this.api.Marker({ ...options, map: this.map });
+    this.shown.set(marker, JSON.stringify(options));
+    return marker;
+  }
+
+  private markerOptions({ layout = {} }: Layer, feature: Feature, zIndex: number): object {
     const icon = this.icons.get(String(evaluate(layout['icon-image'], feature))) ?? 'arrow';
     const heading = Number(feature.properties?.['heading'] ?? 0);
     // A flat map keeps north up whatever was asked for.
     const angle = icon === 'arrow' ? heading - (this.flat ? 0 : this.current.bearing) : 0;
     const size =
       (ARROW_PX / 2) * (typeof layout['icon-size'] === 'number' ? layout['icon-size'] : 1);
-    return new this.api.Marker({
-      map: this.map,
+    return {
       position: latLng(feature.geometry.coordinates as Coordinate),
       icon: {
         url: this.image(icon, angle),
@@ -248,7 +281,7 @@ export class GoogleSurface implements MapSurface {
       clickable: false,
       optimized: true,
       zIndex,
-    });
+    };
   }
 
   private image(icon: MapIcon, angle: number): string {

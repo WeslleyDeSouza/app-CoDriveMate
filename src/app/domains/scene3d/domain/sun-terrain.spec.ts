@@ -4,6 +4,7 @@ import {
   backdropPosition,
   backdropView,
   googleCamera,
+  googleView,
   zoomForDistance,
 } from './backdrop';
 import { LonLat, METRES_PER_DEGREE_LAT } from './environment';
@@ -134,5 +135,12 @@ describe("camera of Google's native map", () => {
 
   it('turns with the car and with the side view', () => {
     expect(googleCamera(backdropView('side', 0, 0), ZURICH_CITY, 300, 400).heading).toBe(30);
+  });
+
+  it.each(['chase', 'side', 'orbit'] as const)('stays above the roofs in the %s view', (mode) => {
+    const view = googleView(mode, 14, 30);
+    const { position } = backdropPosition(view);
+
+    expect(position[1]).toBeGreaterThan(18);
   });
 });

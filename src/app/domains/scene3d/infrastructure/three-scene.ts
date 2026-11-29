@@ -37,6 +37,7 @@ import {
   backdropPosition,
   backdropView,
   googleCamera,
+  googleView,
 } from '../domain/backdrop';
 import { CameraMode, activeMode, cameraView, turnTowards } from '../domain/camera';
 import {
@@ -683,12 +684,7 @@ export class ThreeScene implements SceneRenderer {
     const ground = this.groundHeight(0);
     if (this.googleBackdropToken || !this.appearance || !this.pose.at || ground === null) return;
     const token = (this.googleBackdropToken = {});
-    const camera = googleCamera(
-      backdropView('chase', 0, 0),
-      this.pose.at,
-      this.pose.heading,
-      ground,
-    );
+    const camera = googleCamera(googleView('chase', 0, 0), this.pose.at, this.pose.heading, ground);
     const mine = () => this.googleBackdropToken === token;
     // Could not be opened or broke: Google's tiles are drawn here instead.
     const failed = () => {
@@ -1028,7 +1024,7 @@ export class ThreeScene implements SceneRenderer {
       return;
     }
     if (this.googleBackdrop && this.origin) {
-      const view = backdropView(mode, speed, (this.orbitAngle / RAD) % 360);
+      const view = googleView(mode, speed, (this.orbitAngle / RAD) % 360);
       const { position, target } = backdropPosition(view);
       this.setFov(GOOGLE_FOV);
       this.camera.position.set(...position);

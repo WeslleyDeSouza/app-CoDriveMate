@@ -31,6 +31,23 @@ export function backdropView(
   return { lookAheadM: 6 + f * 4, distanceM: 20 + f * 6, pitch: 77, turn: 0 };
 }
 
+/**
+ * Views over Google's 3D world. It is made from aerial photographs: from a few metres above
+ * the street it looks melted, and a camera beside the car ends up inside a house, where
+ * Google moves it away by itself and the car no longer fits the picture. So the camera
+ * stays higher than the roofs of a town.
+ */
+export function googleView(
+  mode: Exclude<CameraMode, 'auto'>,
+  speedMs: number,
+  orbitDegrees: number,
+): BackdropView {
+  const f = Math.min(1, speedMs / 30);
+  if (mode === 'orbit') return { lookAheadM: 0, distanceM: 46, pitch: 50, turn: orbitDegrees };
+  if (mode === 'side') return { lookAheadM: 0, distanceM: 46, pitch: 50, turn: 90 };
+  return { lookAheadM: 8 + f * 6, distanceM: 38 + f * 10, pitch: 60, turn: 0 };
+}
+
 /** Zoom at which the camera of a map is `distanceM` away from its centre. */
 export function zoomForDistance(distanceM: number, lat: number, heightPx: number): number {
   const distancePx = (0.5 * heightPx) / Math.tan((MAPBOX_FOV * RAD) / 2);
