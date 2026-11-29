@@ -4,7 +4,6 @@ import { SettingsStore, aiProvider } from '@domains/settings';
 import { ChatError, ChatModel, ChatRequest, MAX_TOOL_ROUNDS } from '../domain/copilot';
 import { AnthropicChatModel } from './anthropic-chat.model';
 
-const URL = 'https://api.openai.com/v1/responses';
 /** Thinking counts too, so this is far more than the short answers need. */
 const MAX_TOKENS = 3000;
 const TIMEOUT_MS = 45_000;
@@ -24,17 +23,20 @@ interface OpenAiAnswer {
 /** ChatGPT, with the user's own key. */
 @Injectable()
 export class OpenAiChatModel extends ChatModel {
+  protected readonly url: string = 'https://api.openai.com/v1/responses';
+  protected readonly keyName: 'openai' | 'xai' = 'openai';
   private readonly http = inject(HttpPort);
   private readonly settings = inject(SettingsStore).settings;
 
   async ask({ system, messages, schema, tools, runTool }: ChatRequest): Promise<string> {
     const { keys, ai } = this.settings();
-    if (!keys.openai) throw new ChatError('key');
+    const key = keys[this.keyName];
+    if (!key) throw new ChatError('key');
     const offered = runTool && tools?.length ? tools : null;
     const input: unknown[] = [...messages];
     for (let round = 0; ; round++) {
       const last = round >= MAX_TOOL_ROUNDS;
-      const answer = await this.once(keys.openai, ai.model, system, input, schema, offered, last);
+      const answer = await this.once(key, ai.model, system, input, schema, offered, last);
       const output = answer.output ?? [];
       const calls = output.filter(({ type }) => type === 'function_call');
       if (offered && runTool && calls.length && !last) {
@@ -76,7 +78,7 @@ export class OpenAiChatModel extends ChatModel {
     last: boolean,
   ): Promise<OpenAiAnswer> {
     const response = await this.http
-      .fetch(URL, {
+      .fetch(this.url, {
         method: 'POST',
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
@@ -85,7 +87,7 @@ export class OpenAiChatModel extends ChatModel {
           instructions: system,
           input,
           max_output_tokens: MAX_TOKENS,
-          // Nothing is kept at OpenAI for later requests.
+          // Nothing is kept at the provider for later requests.
           store: false,
           ...(schema
             ? { text: { format: { type: 'json_schema', name: 'answer', schema, strict: true } } }
@@ -115,6 +117,16 @@ export class OpenAiChatModel extends ChatModel {
   }
 }
 
+/**
+ * Grok, with the user's own key. xAI offers the same Responses API as OpenAI;
+ * structured answers and tools there are unverified with a real key.
+ */
+@Injectable()
+export class XaiChatModel extends OpenAiChatModel {
+  protected override readonly url = 'https://api.x.ai/v1/responses';
+  protected override readonly keyName = 'xai';
+}
+
 /** Uses the provider of the model chosen in the settings. */
 @Injectable()
 export class ChosenChatModel extends ChatModel {
@@ -122,6 +134,7 @@ export class ChosenChatModel extends ChatModel {
   private readonly models = {
     anthropic: inject(AnthropicChatModel),
     openai: inject(OpenAiChatModel),
+    xai: inject(XaiChatModel),
   };
 
   ask(request: ChatRequest): Promise<string> {

@@ -15,6 +15,8 @@ describe('AI provider', () => {
     expect(use('claude-haiku-5-5', {}, 'https://proxy')).toBe(true);
     expect(use('gpt-6-luna', { openai: 'o' })).toBe(true);
     expect(use('gpt-6-luna', { anthropic: 'a' }, 'https://proxy')).toBe(false);
+    expect(use('grok-4.3', { xai: 'x' })).toBe(true);
+    expect(use('grok-4.3', { openai: 'o', anthropic: 'a' }, 'https://proxy')).toBe(false);
   });
 });
 
@@ -24,6 +26,7 @@ describe('mergeSettings', () => {
     expect(merged.keys).toEqual({
       anthropic: '',
       openai: '',
+      xai: '',
       elevenlabs: '',
       google: '',
       mapbox: 'pk.test',
@@ -71,6 +74,7 @@ describe('settingsFromLegacy', () => {
     expect(settings.keys).toEqual({
       anthropic: 'sk-ant-x',
       openai: '',
+      xai: '',
       elevenlabs: '',
       google: 'g',
       mapbox: 'pk.m',

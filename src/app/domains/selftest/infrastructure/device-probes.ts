@@ -73,6 +73,7 @@ export class DeviceProbes extends ProbeSource {
       { id: 'cloud-voice', group: 'key', manual: true, run: () => this.cloudVoiceSpeaks() },
       { id: 'anthropic', group: 'key', run: () => this.anthropic() },
       { id: 'openai', group: 'key', run: () => this.openai() },
+      { id: 'xai', group: 'key', run: () => this.xai() },
       { id: 'tomtom', group: 'key', run: () => this.tomtom() },
       { id: 'swiss-traffic', group: 'key', run: () => this.swissTraffic() },
     ];
@@ -155,7 +156,7 @@ export class DeviceProbes extends ProbeSource {
     };
   }
 
-  private key(name: 'mapbox' | 'google' | 'anthropic' | 'openai' | 'tomtom'): string {
+  private key(name: 'mapbox' | 'google' | 'anthropic' | 'openai' | 'xai' | 'tomtom'): string {
     const key = this.settings().keys[name];
     if (!key) throw new SkipProbe('No key');
     return key;
@@ -214,6 +215,12 @@ export class DeviceProbes extends ProbeSource {
   private openai(): Promise<string> {
     return this.fetch('https://api.openai.com/v1/models', {
       headers: { authorization: 'Bearer ' + this.key('openai') },
+    });
+  }
+
+  private xai(): Promise<string> {
+    return this.fetch('https://api.x.ai/v1/models', {
+      headers: { authorization: 'Bearer ' + this.key('xai') },
     });
   }
 

@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -51,6 +51,7 @@ const SWATCHES = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
+  host: { '(input)': 'onInput($event)' },
 })
 export class SettingsPage {
   private readonly store = inject(SettingsStore);
@@ -59,10 +60,19 @@ export class SettingsPage {
   private readonly cloudVoice = inject(CloudVoice);
   private readonly serviceReset = inject(ServiceReset);
   private readonly speech = inject(SpeechOutput);
+  private readonly document = inject(DOCUMENT);
 
   /** Edited copy; reaches the store only on save. */
   protected readonly draft = signal<AppSettings>(this.store.settings());
-  protected readonly dirty = computed(() => this.draft() !== this.store.settings());
+  /**
+   * Something is being typed into a field. Fields take their value on `change`, which
+   * only fires when the field is left — and on the iPad a tap on the disabled "Save"
+   * does not leave it. So typing alone enables "Save", and saving leaves the field first.
+   */
+  private readonly typing = signal(false);
+  protected readonly dirty = computed(
+    () => this.typing() || this.draft() !== this.store.settings(),
+  );
   protected readonly saved = signal(false);
 
   protected readonly languages = APP_LANGUAGES;
@@ -72,6 +82,7 @@ export class SettingsPage {
   protected readonly keyHints: Record<string, string> = {
     anthropic: 'sk-ant-…',
     openai: 'sk-…',
+    xai: 'xai-…',
     elevenlabs: 'sk_…',
     google: 'AIza…',
     mapbox: 'pk.…',
@@ -278,7 +289,17 @@ export class SettingsPage {
     this.language.set(name);
   }
 
+  /** Typing in a text or number field (not a selection, not the backup file). */
+  protected onInput(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement && target.type !== 'file') this.typing.set(true);
+  }
+
   protected async save(): Promise<void> {
+    // Leaving the field fires its `change` at once, so the typed value is in the draft.
+    const active = this.document.activeElement;
+    if (active instanceof HTMLInputElement) active.blur();
+    this.typing.set(false);
     await this.store.update(this.draft());
     this.draft.set(this.store.settings());
     this.saved.set(true);

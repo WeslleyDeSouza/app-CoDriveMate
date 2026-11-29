@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpPort } from '@core/http';
 import { DEFAULT_SETTINGS, SettingsStore } from '@domains/settings';
-import { OpenAiChatModel } from './openai-chat.model';
+import { OpenAiChatModel, XaiChatModel } from './openai-chat.model';
 
 describe('OpenAiChatModel', () => {
   const fetch = vi.fn();
@@ -99,6 +99,38 @@ describe('OpenAiChatModel', () => {
       { type: 'function_call', call_id: 'c1', name: 'find_fuel', arguments: '{}' },
       { type: 'function_call_output', call_id: 'c1', output: '2 found.' },
     ]);
+  });
+
+  it('asks Grok at xAI with its own key', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        XaiChatModel,
+        { provide: HttpPort, useValue: { fetch } },
+        {
+          provide: SettingsStore,
+          useValue: {
+            settings: signal({
+              ...DEFAULT_SETTINGS,
+              ai: { model: 'grok-4.3' },
+              keys: { ...DEFAULT_SETTINGS.keys, openai: 'sk-test', xai: 'xai-test' },
+            }),
+          },
+        },
+      ],
+    });
+    fetch.mockReset();
+    answer(200, {
+      output: [{ type: 'message', content: [{ type: 'output_text', text: 'Hoi.' }] }],
+    });
+    const text = await TestBed.inject(XaiChatModel).ask({
+      system: 'S',
+      messages: [{ role: 'user', content: 'Hallo' }],
+    });
+    expect(text).toBe('Hoi.');
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('https://api.x.ai/v1/responses');
+    expect(init.headers.authorization).toBe('Bearer xai-test');
+    expect(JSON.parse(init.body)).toMatchObject({ model: 'grok-4.3', store: false });
   });
 
   it.each([

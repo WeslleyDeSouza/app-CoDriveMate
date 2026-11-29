@@ -8,7 +8,10 @@ mit echtem Anthropic-Key, Spracheingabe, iPad.
 Anthropic-SDK (`@anthropic-ai/sdk`), geladen erst bei der ersten Frage, über den
 HTTP-Port. Modell und Key aus den Einstellungen, oder eigener Proxy (`proxyUrl`, nur Claude). ChatGPT läuft
 über die Responses API mit `store: false` (Modelle laut developers.openai.com, 24.11.2026); der
-Anbieter folgt aus dem Modell. Bei
+Anbieter folgt aus dem Modell. Grok (xAI, eigener Key `keys.xai`, Modelle `grok-4.3` und
+`grok-4.7` laut docs.x.ai, 29.11.2026) nutzt denselben Adapter gegen
+`https://api.x.ai/v1/responses`, ebenfalls mit `store: false`; ob xAI JSON-Schema-Antworten,
+Werkzeuge und Anfragen aus dem Browser (CORS) gleich annimmt, ist mit echtem Key ungetestet. Bei
 Sonnet und Opus ist der serverseitige Ersatz bei Fehlalarm der Filter eingeschaltet
 (`fallbacks: default`). Gesendet wird nur, was in CLAUDE.md unter «Privacy» steht; nie
 Koordinaten. Verkehrsmeldungen, Tempolimit, Aussentemperatur und Fehlercodes fehlen, weil

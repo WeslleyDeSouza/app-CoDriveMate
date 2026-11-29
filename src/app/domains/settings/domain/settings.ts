@@ -111,6 +111,8 @@ export interface AppSettings {
   keys: {
     anthropic: string;
     openai: string;
+    /** xAI, for Grok */
+    xai: string;
     elevenlabs: string;
     google: string;
     mapbox: string;
@@ -182,7 +184,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     shareTrips: false,
     tools: true,
   },
-  keys: { anthropic: '', openai: '', elevenlabs: '', google: '', mapbox: '', tomtom: '' },
+  keys: { anthropic: '', openai: '', xai: '', elevenlabs: '', google: '', mapbox: '', tomtom: '' },
   proxyUrl: '',
 };
 
@@ -213,16 +215,18 @@ function cloudVoiceOf({ voice, keys }: Pick<AppSettings, 'voice' | 'keys'>): {
   }
 }
 
-export type AiProvider = 'anthropic' | 'openai';
+export type AiProvider = 'anthropic' | 'openai' | 'xai';
 
 /** Who runs a model. */
 export function aiProvider(model: string): AiProvider {
+  if (model.startsWith('grok-')) return 'xai';
   return model.startsWith('gpt-') ? 'openai' : 'anthropic';
 }
 
 /** Whether the chosen model can be used; a proxy holds the Anthropic key itself. */
 export function aiAvailable({ ai, keys, proxyUrl }: AppSettings): boolean {
-  return aiProvider(ai.model) === 'openai' ? !!keys.openai : !!keys.anthropic || !!proxyUrl;
+  const provider = aiProvider(ai.model);
+  return provider === 'anthropic' ? !!keys.anthropic || !!proxyUrl : !!keys[provider];
 }
 
 export type DeepPartial<T> = {

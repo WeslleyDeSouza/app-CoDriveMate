@@ -225,7 +225,7 @@ a special case in the UI. Everything must be testable without a car:
 
 ## Keys and services
 
-- **No API keys in the code or the build** (Google, Mapbox, TomTom, Anthropic, OpenAI, ElevenLabs).
+- **No API keys in the code or the build** (Google, Mapbox, TomTom, Anthropic, OpenAI, xAI, ElevenLabs).
   Keys are entered by the user in settings (stored locally) or requests go
   through a proxy. Never commit keys, never put them into `environment` files.
 - Every external service is optional and has a fallback; the app must stay
@@ -251,7 +251,7 @@ a special case in the UI. Everything must be testable without a car:
 - Data leaves the device only as requests to the services the user enabled:
   position/route to the map, routing, geocoding, weather and traffic providers;
   spoken text to the chosen voice provider (Google, OpenAI or ElevenLabs).
-- **AI copilot (Anthropic or OpenAI API, user's own key):** each request sends the
+- **AI copilot (Anthropic, OpenAI or xAI API, user's own key; xAI/Grok added on request 2026-11-29):** each request sends the
   question, the chat history of the session and a snapshot — vehicle name and
   engine, live OBD values, current street, speed limit, outside temperature,
   nearby traffic messages, destination/ETA with the delay by traffic, trip and tank figures, and for a planned drive

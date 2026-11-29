@@ -186,6 +186,37 @@ describe('SettingsPage', () => {
       );
     });
 
+    it('saves a speedometer correction typed without leaving the field', async () => {
+      await setup();
+      const field = control('settings-speedo') as HTMLInputElement;
+      field.focus();
+      field.value = '6';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      // Like a browser: leaving the field fires `change`.
+      field.addEventListener('blur', () => field.dispatchEvent(new Event('change')), {
+        once: true,
+      });
+      await settle();
+
+      expect(saveButton().disabled).toBe(false);
+      const saved = await save();
+
+      expect(saved.vehicle.speedoPct).toBe(6);
+      expect(saveButton().disabled).toBe(true);
+    });
+
+    it.each([
+      ['20', 15],
+      ['-30', -10],
+      ['4.5', 4.5],
+      ['', 0],
+    ])('takes the speedometer correction "%s" as %d', async (value, pct) => {
+      await setup({ vehicle: { speedoPct: 3 } });
+      await change('settings-speedo', value);
+
+      expect((await save()).vehicle.speedoPct).toBe(pct);
+    });
+
     it('stores an emptied tank size as unknown', async () => {
       await setup();
       await change('settings-tank', '');
@@ -345,7 +376,7 @@ describe('SettingsPage', () => {
 
     it('offers all four keys and never lets the browser remember them', async () => {
       await setup();
-      for (const name of ['anthropic', 'google', 'mapbox', 'tomtom']) {
+      for (const name of ['anthropic', 'openai', 'xai', 'google', 'mapbox', 'tomtom']) {
         expect(control(`settings-key-${name}`).getAttribute('autocomplete')).toBe('off');
       }
     });
@@ -359,6 +390,7 @@ describe('SettingsPage', () => {
       expect(saved.keys).toEqual({
         anthropic: 'sk-ant-2',
         openai: '',
+        xai: '',
         elevenlabs: '',
         google: 'AIza-1',
         mapbox: '',

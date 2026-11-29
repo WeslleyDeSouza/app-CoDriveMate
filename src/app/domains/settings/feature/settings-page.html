@@ -582,7 +582,7 @@
       <i class="ti ti-chevron-down chev" aria-hidden="true"></i>
     </summary>
     <div class="gb">
-      @for (name of ['anthropic', 'openai']; track name) {
+      @for (name of ['anthropic', 'openai', 'xai']; track name) {
         <ng-container *ngTemplateOutlet="keyField; context: { name: name, hint: keyHints[name] }" />
       }
       <label class="f">
@@ -598,6 +598,8 @@
           <option value="gpt-6-luna">{{ 'settings.model_luna' | translate }}</option>
           <option value="gpt-6.1-terra">ChatGPT (GPT-6.1 Terra)</option>
           <option value="gpt-6.2-sol">ChatGPT (GPT-6.2 Sol)</option>
+          <option value="grok-4.3">{{ 'settings.model_grok' | translate }}</option>
+          <option value="grok-4.7">Grok 4.7</option>
         </select>
       </label>
       <label class="f">
